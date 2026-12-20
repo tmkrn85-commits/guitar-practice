@@ -19,12 +19,12 @@ body{
   line-height:1.45; -webkit-font-smoothing:antialiased;
 }
 button{font:inherit;color:inherit;cursor:pointer}
-.wrap{max-width:880px;margin:0 auto;padding:0 16px 64px}
+.wrap{max-width:1600px;margin:0 auto;padding:0 24px 64px}
 header.top{
   position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);
   background:rgba(21,19,17,.86);border-bottom:1px solid var(--line);
 }
-.topinner{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topinner{max-width:1600px;margin:0 auto;padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .brand{flex:1;min-width:180px}
 .brand h1{font-size:19px;margin:0;letter-spacing:.2px;font-weight:650}
 .brand p{margin:1px 0 0;font-size:12px;color:var(--muted)}
@@ -61,7 +61,7 @@ header.top{
 .block-carousel-controls{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:4px 0 10px}
 .block-carousel-controls .carousel-hint{margin-right:auto;color:var(--dim);font-size:12px}
 .blocks-viewport{width:100%;overflow-x:auto;scroll-behavior:smooth;scroll-snap-type:x mandatory;scrollbar-width:thin;scrollbar-color:var(--amber2) var(--card)}
-.blocks-track{display:grid;grid-auto-flow:column;grid-auto-columns:100%;gap:12px;align-items:stretch}
+.blocks-track{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 24px)/3);gap:12px;align-items:stretch}
 .blocks-track>.block{margin:0;min-width:0;scroll-snap-align:start}
 .blocks-track .blockhead{padding:10px}
 .blocks-track .blocktitle{gap:6px;flex-wrap:wrap}
