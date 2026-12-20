@@ -66,6 +66,7 @@ header.top{
 .item:first-of-type{border-top:none}
 .itemtop{display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap}
 .task{font-size:16px;font-weight:600;margin:0;flex:1;min-width:220px}
+.task a{color:var(--amber);font-weight:500;word-break:break-all}
 .pill{font-size:10px;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:3px 8px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .pill.done{color:var(--green);border-color:rgba(127,191,138,.35);background:rgba(127,191,138,.08)}
 .pill.doing{color:var(--amber);border-color:rgba(224,164,88,.35);background:rgba(224,164,88,.08)}
@@ -79,6 +80,14 @@ header.top{
 .detail[open] summary:before{content:"– "}
 .detail p{margin:8px 0 0}
 .itemfoot{display:flex;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.block>.scalefig{margin:14px 16px 4px}
+.scalefig{margin:12px 0 0;border:1px solid var(--line);border-radius:10px;background:#1b1815;padding:8px}
+.scalewrap{overflow-x:auto;border-radius:6px;background:#fff}
+.scalewrap img{display:block;width:100%;min-width:640px;height:auto}
+.scalemiss{margin:0;padding:18px 14px;font-size:13px;color:#4a4136;background:#fff}
+.scalemiss a{color:#8a4f0f}
+.scalefig figcaption{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;font-size:12px;color:var(--muted)}
+.scalefig figcaption a{color:var(--amber)}
 .blocktimer{display:flex;align-items:center;gap:10px;padding:11px 16px;border-top:1px solid rgba(58,51,43,.55);background:rgba(27,24,21,.4);font-size:12px}
 .refs{padding:12px 16px 14px;border-top:1px solid rgba(58,51,43,.55);background:rgba(27,24,21,.25)}
 .refhead{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);font-weight:650;margin-bottom:9px}
@@ -184,7 +193,7 @@ header.top{
 
 <script>
 const SHEET_ID = "1CKngmEBYlKSjb9ls0KT0GwGozqQb4-LvfxOsc1l5u9M";
-const SNAPSHOT = {"WU": [{"task": "Random major all positions (include low B)", "status": "Done", "detail": ""}, {"task": "start end tonic", "status": "Done", "detail": ""}, {"task": "highest notes back to lowest", "status": "Done", "detail": ""}, {"task": "Stacking 3rds (in modes)", "status": "Doing", "detail": ""}, {"task": "3rds on one string (MODES)", "status": "Doing", "detail": ""}, {"task": "1 octave arpeggio all chords in scale UP THE NECK", "status": "Doing", "detail": ""}, {"task": "maj 135", "status": "Doing", "detail": ""}, {"task": "maj7 1357", "status": "Doing", "detail": ""}, {"task": "sus4 145", "status": "Not Started", "detail": ""}, {"task": "sus2 125", "status": "Not Started", "detail": ""}, {"task": "add 9 1359", "status": "Not Started", "detail": ""}, {"task": "maj9 13579", "status": "Not Started", "detail": ""}, {"task": "Stacking 4th", "status": "Not Started", "detail": ""}, {"task": "Stacking 5th", "status": "Not Started", "detail": ""}, {"task": "Stacking 6th", "status": "Not Started", "detail": ""}, {"task": "Stacking 7th", "status": "Not Started", "detail": ""}, {"task": "Start on Root and play the octave, then crawl up that string to the next octave and then play down the strings", "status": "Doing", "detail": ""}], "Chords": [{"task": "Switch btw chords", "status": "Doing", "detail": "Switch btw two chords, use drum beat, use ones in a scale"}, {"task": "Use backing tracks", "status": "Doing", "detail": ""}, {"task": "open chords", "status": "Doing", "detail": ""}, {"task": "bar chords", "status": "Doing", "detail": ""}], "Triads": [{"task": "CAGED Video", "status": "Done", "detail": ""}, {"task": "G major all", "status": "Done", "detail": "play up the neck"}, {"task": "Circle of Fifth", "status": "Done", "detail": "patterns are similar in the same scale - check for chords"}, {"task": "Circle fifths workout", "status": "Done", "detail": "play chords through it all - major scale and minor scale"}, {"task": "triads find them everywhere", "status": "Doing", "detail": "c major all shapes"}, {"task": "through circle of 5ths", "status": "Doing", "detail": "1 - 4 - 5- 1 only DGB strings - play inversions - play on other sets of three strings"}, {"task": "major scale triads", "status": "Doing", "detail": "Position 1"}, {"task": "Play chord with inversions", "status": "Doing", "detail": "Low B-Low E-A"}], "Picking": [{"task": "Start Down stroke", "status": "Not Started", "detail": ""}, {"task": "Start up stroke", "status": "Not Started", "detail": ""}, {"task": "Economy picking", "status": "Not Started", "detail": "Alternate pick within a string. When you cross to the next string, keep moving in the same direction as your last stroke. For example, if you finish on a downstroke and the next string is higher, play another downstroke to land on it."}, {"task": "Finger picking (arpeggioes)", "status": "Not Started", "detail": ""}, {"task": "Thumb struming", "status": "Not Started", "detail": ""}, {"task": "String skipping", "status": "Not Started", "detail": ""}, {"task": "Cross picking", "status": "Not Started", "detail": ""}, {"task": "Sweep picking", "status": "Not Started", "detail": "Use one continuous stroke across several strings, with one note per string. Play a downstroke to climb an arpeggio and an upstroke to come back down, while your fretting hand rolls from string to string. A tip is to push the pick through the strings at about a 45-degree angl"}, {"task": "Hybrid picking", "status": "Not Started", "detail": "Hybrid picking: Hold the pick as normal and pluck the higher strings with your middle and ring fingers. The pick takes the lower notes."}], "Rhythm": [{"task": "Alternate strumming", "status": "Not Started", "detail": "Alternate strumming: Keep your strumming arm moving down-up in steady eighth notes. Once that's comfortable, step up to sixteenth notes.blackstaramps"}, {"task": "Muted 16th strum", "status": "Not Started", "detail": "Muted 16th strumming: Count \"1 e & a 2 e & a\" and hit all sixteen subdivisions. Start on muted strings so you can focus on the motion.online-guitartuner"}, {"task": "Palm mute", "status": "Not Started", "detail": "Palm muting: Rest the outer edge of your picking hand on the strings just in front of the bridge saddles. Keep that exact spot for every hit. Start with slow, even downstrokes on the low E string. Then add a second string, a third and so on.metalguitarlessons+2"}, {"task": "Muted open switching", "status": "Not Started", "detail": "Muted/open switching: Play two beats palm muted and two beats open, repeating for several measures. A harder version is the \"lift-and-return\" bar: downstrokes at 70 BPM where you lift your palm for single hits and put it straight back.metalguitarlessons+1"}, {"task": "Galloping", "status": "Not Started", "detail": "Galloping rhythm: Play long-short-short on a power chord. Use a downstroke on the beat, then a quick down-up. Start around 100 BPM and work toward 160 or more.improvis"}, {"task": "Syncopation", "status": "Not Started", "detail": "Syncopation: Hit the off-beats and leave gaps. One funk drill strums on beat 1, the \"&\" of 2, the \"&\" of 3 and beat 4, with every hit short and sharp.clefarc"}, {"task": "Percussinve muting", "status": "Not Started", "detail": "Percussive muting: Rest your fretting hand flat across the strings for a percussive sound. One drill plays eighth notes on beats 1 and 3 and muted sixteenths on beats 2 and 4."}, {"task": "Tremoloing", "status": "Not Started", "detail": ""}]};
+const SNAPSHOT = {"WU": [{"task": "Random major all positions (include low B)", "status": "Done", "detail": ""}, {"task": "start end tonic", "status": "Done", "detail": ""}, {"task": "highest notes back to lowest", "status": "Done", "detail": ""}, {"task": "Refernce this site for all scales/modes. Choose a key/mode and then display the Note Names page https://www.guitarscale.org/all-scales.html", "status": "Not Started", "detail": ""}, {"task": "Stacking 3rds (in modes)", "status": "Not Started", "detail": ""}, {"task": "3rds on one string (MODES)", "status": "Not Started", "detail": ""}, {"task": "1 octave arpeggio all chords in scale UP THE NECK", "status": "Not Started", "detail": ""}, {"task": "maj 135", "status": "Not Started", "detail": ""}, {"task": "maj7 1357", "status": "Not Started", "detail": ""}, {"task": "sus4 145", "status": "Not Started", "detail": ""}, {"task": "sus2 125", "status": "Not Started", "detail": ""}, {"task": "add 9 1359", "status": "Not Started", "detail": ""}, {"task": "maj9 13579", "status": "Not Started", "detail": ""}, {"task": "Stacking 4th", "status": "Not Started", "detail": ""}, {"task": "Stacking 5th", "status": "Not Started", "detail": ""}, {"task": "Stacking 6th", "status": "Not Started", "detail": ""}, {"task": "Stacking 7th", "status": "Not Started", "detail": ""}, {"task": "Start on Root and play the octave, then crawl up that string to the next octave and then play down the strings", "status": "Not Started", "detail": ""}], "Chords": [{"task": "Switch btw chords", "status": "Doing", "detail": "Switch btw two chords, use drum beat, use ones in a scale"}, {"task": "Use backing tracks", "status": "Doing", "detail": ""}, {"task": "open chords", "status": "Doing", "detail": ""}, {"task": "bar chords", "status": "Doing", "detail": ""}], "Triads": [{"task": "CAGED Video", "status": "Done", "detail": ""}, {"task": "G major all", "status": "Done", "detail": "play up the neck"}, {"task": "Circle of Fifth", "status": "Done", "detail": "patterns are similar in the same scale - check for chords"}, {"task": "Circle fifths workout", "status": "Done", "detail": "play chords through it all - major scale and minor scale"}, {"task": "triads find them everywhere", "status": "Doing", "detail": "c major all shapes"}, {"task": "through circle of 5ths", "status": "Doing", "detail": "1 - 4 - 5- 1 only DGB strings - play inversions - play on other sets of three strings"}, {"task": "major scale triads", "status": "Doing", "detail": "Position 1"}, {"task": "Play chord with inversions", "status": "Doing", "detail": "Low B-Low E-A"}], "Picking": [{"task": "Start Down stroke", "status": "Not Started", "detail": ""}, {"task": "Start up stroke", "status": "Not Started", "detail": ""}, {"task": "Economy picking", "status": "Not Started", "detail": "Alternate pick within a string. When you cross to the next string, keep moving in the same direction as your last stroke. For example, if you finish on a downstroke and the next string is higher, play another downstroke to land on it."}, {"task": "Finger picking (arpeggioes)", "status": "Not Started", "detail": ""}, {"task": "Thumb struming", "status": "Not Started", "detail": ""}, {"task": "String skipping", "status": "Not Started", "detail": ""}, {"task": "Cross picking", "status": "Not Started", "detail": ""}, {"task": "Sweep picking", "status": "Not Started", "detail": "Use one continuous stroke across several strings, with one note per string. Play a downstroke to climb an arpeggio and an upstroke to come back down, while your fretting hand rolls from string to string. A tip is to push the pick through the strings at about a 45-degree angl"}, {"task": "Hybrid picking", "status": "Not Started", "detail": "Hybrid picking: Hold the pick as normal and pluck the higher strings with your middle and ring fingers. The pick takes the lower notes."}], "Rhythm": [{"task": "Alternate strumming", "status": "Not Started", "detail": "Alternate strumming: Keep your strumming arm moving down-up in steady eighth notes. Once that's comfortable, step up to sixteenth notes.blackstaramps"}, {"task": "Muted 16th strum", "status": "Not Started", "detail": "Muted 16th strumming: Count \"1 e & a 2 e & a\" and hit all sixteen subdivisions. Start on muted strings so you can focus on the motion.online-guitartuner"}, {"task": "Palm mute", "status": "Not Started", "detail": "Palm muting: Rest the outer edge of your picking hand on the strings just in front of the bridge saddles. Keep that exact spot for every hit. Start with slow, even downstrokes on the low E string. Then add a second string, a third and so on.metalguitarlessons+2"}, {"task": "Muted open switching", "status": "Not Started", "detail": "Muted/open switching: Play two beats palm muted and two beats open, repeating for several measures. A harder version is the \"lift-and-return\" bar: downstrokes at 70 BPM where you lift your palm for single hits and put it straight back.metalguitarlessons+1"}, {"task": "Galloping", "status": "Not Started", "detail": "Galloping rhythm: Play long-short-short on a power chord. Use a downstroke on the beat, then a quick down-up. Start around 100 BPM and work toward 160 or more.improvis"}, {"task": "Syncopation", "status": "Not Started", "detail": "Syncopation: Hit the off-beats and leave gaps. One funk drill strums on beat 1, the \"&\" of 2, the \"&\" of 3 and beat 4, with every hit short and sharp.clefarc"}, {"task": "Percussinve muting", "status": "Not Started", "detail": "Percussive muting: Rest your fretting hand flat across the strings for a percussive sound. One drill plays eighth notes on beats 1 and 3 and muted sixteenths on beats 2 and 4."}, {"task": "Tremoloing", "status": "Not Started", "detail": ""}]};
 
 const BLOCKS = [
   {id:"wu", tab:"WU", label:"Warm-up", mins:7, count:2},
@@ -196,6 +205,21 @@ const BLOCKS = [
 const TABS = BLOCKS.map(b=>b.tab);
 const KEYS = ["C","G","D","A","E","B","F#","C#","F","Bb","Eb","Ab"];
 const STRING_SETS = ["D-G-B","G-B-E","A-D-G","E-A-D","Low B-Low E-A"];
+
+/* Scale and mode references from guitarscale.org (Note names diagram) */
+const SCALE_SITE = "https://www.guitarscale.org/";
+const SCALE_TYPES = [
+  {id:"major", label:"Major", slug:"major"},
+  {id:"dorian", label:"Dorian", slug:"dorian"},
+  {id:"phrygian", label:"Phrygian", slug:"phrygian"},
+  {id:"lydian", label:"Lydian", slug:"lydian"},
+  {id:"mixolydian", label:"Mixolydian", slug:"mixolydian"},
+  {id:"aeolian", label:"Aeolian (natural minor)", slug:"aeolian"},
+  {id:"locrian", label:"Locrian", slug:"locrian"}
+];
+/* page slug and image slug for each key spelling the site uses */
+const KEY_PAGE = {"C":"c","G":"g","D":"d","A":"a","E":"e","B":"b","F":"f","F#":"f-sharp","C#":"c-sharp","Bb":"b-flat","Eb":"e-flat","Ab":"a-flat"};
+const KEY_IMG  = {"C":"c","G":"g","D":"d","A":"a","E":"e","B":"b","F":"f","F#":"fsharp","C#":"csharp","Bb":"bb","Eb":"eb","Ab":"ab"};
 
 const store = {
   get(k, fallback){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; }catch(e){ return fallback; } },
@@ -241,6 +265,35 @@ function rand(n){ return Math.floor(Math.random()*n); }
 function pick(arr){ return arr[rand(arr.length)]; }
 function bpm(){ return 60 + rand(21)*2; }
 
+/* A task that points at guitarscale.org gets a random scale or mode with its note-names diagram */
+function randomScale(prev){
+  let key, scaleId, tries = 0;
+  do{ key = pick(KEYS); scaleId = pick(SCALE_TYPES).id; tries++; }
+  while(prev && prev.key === key && prev.scaleId === scaleId && tries < 10);
+  return {key, scaleId};
+}
+function ensureScale(){
+  if(session && !session.scale){ session.scale = randomScale(); saveSession(); }
+  return session ? session.scale : null;
+}
+function applyScaleToWarmup(){
+  if(!session || !session.scale) return;
+  (session.blocks.wu || []).forEach(it=>{ it.meta = it.meta || {}; it.meta.key = session.scale.key; });
+}
+function scaleInfo(key, typeId){
+  const t = SCALE_TYPES.find(x=>x.id === typeId);
+  const page = KEY_PAGE[key], img = KEY_IMG[key];
+  if(!t || !page || !img) return null;
+  return {
+    label: key + " " + t.label,
+    page: SCALE_SITE + page + "-" + t.slug + ".html",
+    imgs: [
+      SCALE_SITE + "images/" + img + "_" + t.slug + "_full_letters.png",
+      SCALE_SITE + "images/" + img + "_" + t.slug + "_letters.png"
+    ]
+  };
+}
+
 function makeItem(tab, item){
   const meta = {};
   if(tab === "WU" || tab === "Chords" || tab === "Triads") meta.key = pick(KEYS);
@@ -285,11 +338,14 @@ function buildBlock(block){
 function createSession(){
   const s = {date: todayISO(), created: Date.now(), blocks:{}, timers:{}};
   BLOCKS.forEach(b=>{ s.blocks[b.id] = buildBlock(b); });
+  s.scale = randomScale();
   session = s;
+  applyScaleToWarmup();
   store.set("gp_session_v1", session);
   history.unshift({
     date: s.date, created: s.created,
-    items: BLOCKS.flatMap(b=>(s.blocks[b.id]||[]).map(i=>b.label + ": " + i.task))
+    items: [(function(){ const sc = scaleInfo(s.scale.key, s.scale.scaleId); return "Warm-up scale: " + (sc ? sc.label : ""); })()]
+      .concat(BLOCKS.flatMap(b=>(s.blocks[b.id]||[]).map(i=>b.label + ": " + i.task)))
   });
   history = history.slice(0,60);
   store.set("gp_history_v1", history);
@@ -303,6 +359,9 @@ function sessionItems(){
 function esc(s){
   return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+function linkify(s){
+  return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+}
 function metaChips(meta){
   const chips = [];
   if(meta.key) chips.push('<span class="metachip">Key <b>'+esc(meta.key)+'</b></span>');
@@ -310,6 +369,17 @@ function metaChips(meta){
   if(meta.strings) chips.push('<span class="metachip">Strings <b>'+esc(meta.strings)+'</b></span>');
   if(meta.position) chips.push('<span class="metachip">Position <b>'+meta.position+'</b></span>');
   return chips.length ? '<div class="meta">'+chips.join("")+'</div>' : "";
+}
+function scaleFigure(sc){
+  if(!sc) return "";
+  const info = scaleInfo(sc.key, sc.scaleId);
+  if(!info) return "";
+  return '<figure class="scalefig">'
+    + '<div class="scalewrap"><img src="'+esc(info.imgs[0])+'" alt="'+esc(info.label)+' scale with note names on the fretboard"'
+    + ' data-cands="'+esc(JSON.stringify(info.imgs))+'" data-idx="0" data-page="'+esc(info.page)+'" referrerpolicy="no-referrer" loading="lazy"></div>'
+    + '<figcaption><a href="'+esc(info.page)+'" target="_blank" rel="noopener">'+esc(info.label)+' note names on guitarscale.org</a>'
+    + '<button class="btn small ghost" data-rescale="wu">Another scale</button></figcaption>'
+    + '</figure>';
 }
 function timerState(id){
   if(!session.timers) session.timers = {};
@@ -325,7 +395,7 @@ function renderItem(item, block){
   const pillClass = st === "Done" ? "done" : st === "Doing" ? "doing" : "";
   const detail = item.detail ? '<details class="detail"><summary>Notes</summary><p>'+esc(item.detail)+'</p></details>' : "";
   return '<div class="item" data-task="'+esc(item.task)+'">'
-    + '<div class="itemtop"><h3 class="task">'+esc(item.task)+'</h3><span class="pill '+pillClass+'">'+st+'</span></div>'
+    + '<div class="itemtop"><h3 class="task">'+linkify(item.task)+'</h3><span class="pill '+pillClass+'">'+st+'</span></div>'
     + metaChips(item.meta||{})
     + detail
     + '<div class="itemfoot">'
@@ -342,6 +412,7 @@ function renderBlock(block){
   const items = (session.blocks[block.id]||[]);
   const heading = '<div class="blockhead"><div class="blocktitle"><span class="eyebrow">'+block.label+'</span><span class="dur">'+block.mins+' min</span></div>'
     + '<button class="btn small ghost" data-reshuffle="'+block.id+'">Reshuffle</button></div>';
+  const scaleHtml = block.id === "wu" ? scaleFigure(ensureScale()) : "";
   const body = items.length
     ? items.map(it=>renderItem(it, block)).join("")
     : '<div class="item"><p class="muted">No exercises available in this tab.</p></div>';
@@ -350,7 +421,7 @@ function renderBlock(block){
     + '<div class="timer"><span class="time" data-time="'+block.id+'">'+fmt(t.remaining)+'</span>'
     + '<button class="btn small ghost" data-start="'+block.id+'">Start</button>'
     + '<button class="btn small ghost" data-reset="'+block.id+'">Reset</button></div></div>';
-  return '<article class="block" data-block="'+block.id+'">'+heading+body+footer+(block.id === "triads" ? triadGallery() : "")+'</article>';
+  return '<article class="block" data-block="'+block.id+'">'+heading+scaleHtml+body+footer+(block.id === "triads" ? triadGallery() : "")+'</article>';
 }
 function renderSession(){
   const area = document.getElementById("sessionArea");
@@ -424,10 +495,18 @@ function reshuffleBlock(id){
   const it = weightedPick(block.tab, current.map(i=>i.task).concat(others));
   if(!it){ toast("No other exercise available"); return; }
   session.blocks[id] = [makeItem(block.tab, it)];
+  if(id === "wu"){ session.scale = randomScale(session.scale); applyScaleToWarmup(); }
   session.timers[id] = {remaining: block.mins*60, running:false, endAt:null};
   saveSession();
   renderSession();
   toast("Reshuffled " + block.label.toLowerCase());
+}
+function rescale(){
+  if(!session) return;
+  session.scale = randomScale(session.scale);
+  applyScaleToWarmup();
+  saveSession();
+  renderSession();
 }
 function timerControl(id, action){
   const t = timerState(id);
@@ -545,7 +624,6 @@ document.getElementById("resetBtn").addEventListener("click", resetStatuses);
 document.addEventListener("click", (e)=>{
   const done = e.target.closest("[data-done]");
   if(done){
-    const itemEl = done.closest(".item");
     const blockEl = done.closest(".block");
     const block = blockById(blockEl.dataset.block);
     markDone(block.tab, done.dataset.done);
@@ -553,11 +631,27 @@ document.addEventListener("click", (e)=>{
   }
   const rs = e.target.closest("[data-reshuffle]");
   if(rs){ reshuffleBlock(rs.dataset.reshuffle); return; }
+  const rsc = e.target.closest("[data-rescale]");
+  if(rsc){ rescale(); return; }
   const st = e.target.closest("[data-start]");
   if(st){ timerControl(st.dataset.start, "start"); return; }
   const rt = e.target.closest("[data-reset]");
   if(rt){ timerControl(rt.dataset.reset, "reset"); return; }
 });
+
+/* If a scale image fails to load, try the next candidate, then fall back to a link to the page */
+document.addEventListener("error", (e)=>{
+  const img = e.target;
+  if(!img || img.tagName !== "IMG" || !img.dataset.cands) return;
+  let list = [];
+  try{ list = JSON.parse(img.dataset.cands); }catch(err){}
+  const next = (parseInt(img.dataset.idx, 10) || 0) + 1;
+  if(next < list.length){ img.dataset.idx = String(next); img.src = list[next]; return; }
+  const wrap = img.closest(".scalewrap");
+  if(wrap){
+    wrap.innerHTML = '<p class="scalemiss">The diagram did not load. <a href="'+esc(img.dataset.page)+'" target="_blank" rel="noopener">Open the note names on guitarscale.org</a>.</p>';
+  }
+}, true);
 
 applyOverrides();
 renderSettings();
