@@ -133,6 +133,18 @@ header.top{
   .refcard img{height:240px}
   .refcard.wide img{height:110px}
 }
+.scalebox{padding:14px 16px}
+.scalectl{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.scalectl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.scalectl select{background:#171411;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:8px 10px;font:inherit;font-size:14px}
+.scalenotes{margin:12px 0 8px;font-size:14px}
+.neck{overflow-x:auto;background:#1b1815;border:1px solid var(--line);border-radius:10px}
+.neck svg{display:block;width:100%;min-width:760px;height:auto}
+.bar{position:sticky;top:62px;z-index:10;display:flex;flex-direction:column;gap:8px;padding:10px 14px;background:#1d1a17;border:1px solid var(--line);border-radius:12px}
+.bar .scalectl{align-items:center}
+.scalectl input{width:76px;background:#171411;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px;font:inherit}
+.scalectl select{max-width:100%}
+.block.now{border-color:var(--amber)}
 </style>
 </head>
 <body>
@@ -155,7 +167,7 @@ header.top{
   <div id="sessionArea">
     <div class="empty" id="emptyState">
       <h2>Ready when you are</h2>
-      <p>Press shuffle to build a session from your practice sheet: warm-up, chords, triads, picking, rhythm and a blend that combines them.</p>
+      <p>Press shuffle to build a 30 minute session from your practice sheet: scale, triads and technique.</p>
       <button class="btn primary" id="shuffleHero">Shuffle session</button>
     </div>
   </div>
@@ -190,14 +202,16 @@ const SHEET_ID = "1CKngmEBYlKSjb9ls0KT0GwGozqQb4-LvfxOsc1l5u9M";
 const SNAPSHOT = {"WU": [{"task": "Random major all positions (include low B)", "status": "Done", "detail": ""}, {"task": "start end tonic", "status": "Done", "detail": ""}, {"task": "highest notes back to lowest", "status": "Done", "detail": ""}, {"task": "Stacking 3rds (in modes)", "status": "Doing", "detail": ""}, {"task": "3rds on one string (MODES)", "status": "Doing", "detail": ""}, {"task": "1 octave arpeggio all chords in scale UP THE NECK", "status": "Doing", "detail": ""}, {"task": "maj 135", "status": "Doing", "detail": ""}, {"task": "maj7 1357", "status": "Doing", "detail": ""}, {"task": "sus4 145", "status": "Not Started", "detail": ""}, {"task": "sus2 125", "status": "Not Started", "detail": ""}, {"task": "add 9 1359", "status": "Not Started", "detail": ""}, {"task": "maj9 13579", "status": "Not Started", "detail": ""}, {"task": "Stacking 4th", "status": "Not Started", "detail": ""}, {"task": "Stacking 5th", "status": "Not Started", "detail": ""}, {"task": "Stacking 6th", "status": "Not Started", "detail": ""}, {"task": "Stacking 7th", "status": "Not Started", "detail": ""}, {"task": "Start on Root and play the octave, then crawl up that string to the next octave and then play down the strings", "status": "Doing", "detail": ""}], "Chords": [{"task": "Switch btw chords", "status": "Doing", "detail": "Switch btw two chords, use drum beat, use ones in a scale"}, {"task": "Use backing tracks", "status": "Doing", "detail": ""}, {"task": "open chords", "status": "Doing", "detail": ""}, {"task": "bar chords", "status": "Doing", "detail": ""}], "Triads": [{"task": "CAGED Video", "status": "Done", "detail": ""}, {"task": "G major all", "status": "Done", "detail": "play up the neck"}, {"task": "Circle of Fifth", "status": "Done", "detail": "patterns are similar in the same scale - check for chords"}, {"task": "Circle fifths workout", "status": "Done", "detail": "play chords through it all - major scale and minor scale"}, {"task": "triads find them everywhere", "status": "Doing", "detail": "c major all shapes"}, {"task": "through circle of 5ths", "status": "Doing", "detail": "1 - 4 - 5- 1 only DGB strings - play inversions - play on other sets of three strings"}, {"task": "major scale triads", "status": "Doing", "detail": "Position 1"}, {"task": "Play chord with inversions", "status": "Doing", "detail": "Low B-Low E-A"}], "Picking": [{"task": "Start Down stroke", "status": "Not Started", "detail": ""}, {"task": "Start up stroke", "status": "Not Started", "detail": ""}, {"task": "Economy picking", "status": "Not Started", "detail": "Alternate pick within a string. When you cross to the next string, keep moving in the same direction as your last stroke. For example, if you finish on a downstroke and the next string is higher, play another downstroke to land on it."}, {"task": "Finger picking (arpeggioes)", "status": "Not Started", "detail": ""}, {"task": "Thumb struming", "status": "Not Started", "detail": ""}, {"task": "String skipping", "status": "Not Started", "detail": ""}, {"task": "Cross picking", "status": "Not Started", "detail": ""}, {"task": "Sweep picking", "status": "Not Started", "detail": "Use one continuous stroke across several strings, with one note per string. Play a downstroke to climb an arpeggio and an upstroke to come back down, while your fretting hand rolls from string to string. A tip is to push the pick through the strings at about a 45-degree angl"}, {"task": "Hybrid picking", "status": "Not Started", "detail": "Hybrid picking: Hold the pick as normal and pluck the higher strings with your middle and ring fingers. The pick takes the lower notes."}], "Rhythm": [{"task": "Alternate strumming", "status": "Not Started", "detail": "Alternate strumming: Keep your strumming arm moving down-up in steady eighth notes. Once that's comfortable, step up to sixteenth notes.blackstaramps"}, {"task": "Muted 16th strum", "status": "Not Started", "detail": "Muted 16th strumming: Count \"1 e & a 2 e & a\" and hit all sixteen subdivisions. Start on muted strings so you can focus on the motion.online-guitartuner"}, {"task": "Palm mute", "status": "Not Started", "detail": "Palm muting: Rest the outer edge of your picking hand on the strings just in front of the bridge saddles. Keep that exact spot for every hit. Start with slow, even downstrokes on the low E string. Then add a second string, a third and so on.metalguitarlessons+2"}, {"task": "Muted open switching", "status": "Not Started", "detail": "Muted/open switching: Play two beats palm muted and two beats open, repeating for several measures. A harder version is the \"lift-and-return\" bar: downstrokes at 70 BPM where you lift your palm for single hits and put it straight back.metalguitarlessons+1"}, {"task": "Galloping", "status": "Not Started", "detail": "Galloping rhythm: Play long-short-short on a power chord. Use a downstroke on the beat, then a quick down-up. Start around 100 BPM and work toward 160 or more.improvis"}, {"task": "Syncopation", "status": "Not Started", "detail": "Syncopation: Hit the off-beats and leave gaps. One funk drill strums on beat 1, the \"&\" of 2, the \"&\" of 3 and beat 4, with every hit short and sharp.clefarc"}, {"task": "Percussinve muting", "status": "Not Started", "detail": "Percussive muting: Rest your fretting hand flat across the strings for a percussive sound. One drill plays eighth notes on beats 1 and 3 and muted sixteenths on beats 2 and 4."}, {"task": "Tremoloing", "status": "Not Started", "detail": ""}]};
 
 const BLOCKS = [
-  {id:"wu", tab:"WU", label:"Warm-up", mins:7, count:2},
-  {id:"chords", tab:"Chords", label:"Chords", mins:6, count:2},
-  {id:"triads", tab:"Triads", label:"Triads", mins:7, count:1},
-  {id:"picking", tab:"Picking", label:"Picking", mins:5, count:1},
-  {id:"rhythm", tab:"Rhythm", label:"Rhythm", mins:5, count:1},
-  {id:"blend", tab:"Blend", label:"Blend", mins:6, count:1, local:true}
+  {id:"wu", tab:"WU", label:"Scale", mins:10, count:2},
+  {id:"triads", tab:"Triads", label:"Triads", mins:10, count:1},
+  {id:"tech", tab:"Tech", label:"Technique", mins:10, count:0, local:true}
 ];
-const TABS = BLOCKS.filter(b=>!b.local).map(b=>b.tab);
+const TABS = ["WU","Chords","Triads","Picking","Rhythm"];
+const OPEN = [4,11,7,2,9,4,11];
+const OPEN_MIDI = [64,59,55,50,45,40,35];
+const SETS = ["G-B-E","D-G-B","A-D-G","E-A-D","Low B-E-A"];
+const QUAL = {major:[0,4,7],minor:[0,3,7],diminished:[0,3,6],augmented:[0,4,8]};
+const PROG = [0,3,4,0];
 const KEYS = ["C","G","D","A","E","B","F#","C#","F","Bb","Eb","Ab"];
 const STRING_SETS = ["D-G-B","G-B-E","A-D-G","E-A-D","Low B-Low E-A"];
 
@@ -261,7 +275,7 @@ function totalMins(){ return BLOCKS.reduce((a,b)=>a+b.mins,0); }
 
 function makeItem(tab, item){
   const meta = {};
-  if(tab === "WU" || tab === "Chords" || tab === "Triads") meta.key = pick(KEYS);
+  if(tab === "Chords" || tab === "Triads") meta.key = pick(KEYS);
   if(tab === "Chords" || tab === "Picking" || tab === "Rhythm") meta.bpm = bpm();
   if(tab === "Triads") meta.strings = pick(STRING_SETS);
   if(tab === "WU" && /position/i.test(item.task)) meta.position = 1 + rand(5);
@@ -296,14 +310,11 @@ function weightedPick(tab, exclude){
 }
 
 function buildBlock(block){
-  if(block.local) return [makeBlend()];
-  const out = [];
-  const used = [];
+  const out=[], used=[];
   for(let i=0;i<block.count;i++){
-    const it = weightedPick(block.tab, used);
+    const it=weightedPick(block.tab,used);
     if(!it) break;
-    used.push(it.task);
-    out.push(makeItem(block.tab, it));
+    used.push(it.task); out.push(makeItem(block.tab,it));
   }
   return out;
 }
@@ -311,10 +322,14 @@ function createSession(){
   const s = {date: todayISO(), created: Date.now(), blocks:{}, timers:{}};
   BLOCKS.forEach(b=>{ s.blocks[b.id] = buildBlock(b); });
   session = s;
+  stopMetro();
+  Object.assign(s,{v:2, scale:randomScale(), bpm:bpm(), clock:{used:0,start:null}, blend:rand(BLENDS.length),
+    triad:{deg:0,quality:"scale",set:rand(5),inv:0}, apply:buildBlock({tab:"Chords",count:1})[0]});
+  s.tech=randomTech();
   store.set("gp_session_v1", session);
   history.unshift({
     date: s.date, created: s.created,
-    items: BLOCKS.flatMap(b=>(s.blocks[b.id]||[]).map(i=>b.label + ": " + i.task))
+    items: BLOCKS.flatMap(b=>(s.blocks[b.id]||[]).map(i=>b.label + ": " + i.task)).concat(s.apply?["Chords: "+s.apply.task]:[], ["Technique: "+(s.tech.split("|")[1]||"Combine them")])
   });
   history = history.slice(0,60);
   store.set("gp_history_v1", history);
@@ -345,60 +360,134 @@ function fmt(sec){
   sec = Math.max(0, Math.ceil(sec));
   return String(Math.floor(sec/60)).padStart(2,"0") + ":" + String(sec%60).padStart(2,"0");
 }
-function renderItem(item, block){
-  if(item.tab === "Blend"){
-    return '<div class="item" data-task="'+esc(item.task)+'">'
-      + '<div class="itemtop"><h3 class="task">'+esc(item.task)+'</h3></div>'
-      + '<div class="blendtags">'+esc(item.tags||"")+'</div>'
-      + metaChips(item.meta||{})
-      + '<p class="blendtext">'+esc(item.detail)+'</p></div>';
-  }
-  const st = statusOf(item.tab, item);
-  const pillClass = st === "Done" ? "done" : st === "Doing" ? "doing" : "";
-  const detail = item.detail ? '<details class="detail"><summary>Notes</summary><p>'+esc(item.detail)+'</p></details>' : "";
-  return '<div class="item" data-task="'+esc(item.task)+'">'
-    + '<div class="itemtop"><h3 class="task">'+esc(item.task)+'</h3><span class="pill '+pillClass+'">'+st+'</span></div>'
-    + metaChips(item.meta||{})
-    + detail
-    + '<div class="itemfoot">'
-    + '<button class="btn small" data-done="'+esc(item.task)+'">Mark done</button>'
-    + '</div></div>';
+const SCALES = {
+  "Major":[0,2,4,5,7,9,11], "Natural minor":[0,2,3,5,7,8,10], "Harmonic minor":[0,2,3,5,7,8,11],
+  "Melodic minor":[0,2,3,5,7,9,11], "Dorian":[0,2,3,5,7,9,10], "Phrygian":[0,1,3,5,7,8,10],
+  "Lydian":[0,2,4,6,7,9,11], "Mixolydian":[0,2,4,5,7,9,10], "Locrian":[0,1,3,5,6,8,10]
+};
+function scaleNotes(key, name){
+  const letters = "CDEFGAB", natural = [0,2,4,5,7,9,11];
+  const start = letters.indexOf(key[0]);
+  const root = (natural[start] + (key[1]==="#" ? 1 : key[1]==="b" ? -1 : 0) + 12) % 12;
+  const mark = n => n > 0 ? "♯".repeat(n) : "♭".repeat(-n);
+  return SCALES[name].map((step,i)=>{
+    const L = (start+i) % 7, pc = (root+step) % 12;
+    const acc = ((pc - natural[L] + 18) % 12) - 6;
+    return {pc, name: letters[L] + mark(acc), degree: mark(step - natural[i]) + (i+1)};
+  });
 }
-function triadGallery(){
-  return '<div class="refs"><div class="refhead">Triad references</div><div class="refgrid">'
-    + '<a class="refcard" href="assets/triads-major.jpg" target="_blank" rel="noopener"><img src="assets/triads-major.jpg" alt="Major triad shapes across four string sets" loading="lazy"><span>Major triads by string set</span></a>'
-    + '<a class="refcard wide" href="assets/triads-circle.jpg" target="_blank" rel="noopener"><img src="assets/triads-circle.jpg" alt="Circle of fifths sequence" loading="lazy"><span>Circle of fifths order</span></a>'
-    + '</div></div>';
+function fretboard(dot){
+  const FRETS=17,left=62,fw=52,top=20,gap=28,W=left+FRETS*fw+10,bottom=top+gap*6,H=bottom+40;
+  let g="";
+  [3,5,7,9,12,15,17].forEach(f=>g+='<text x="'+(left+(f-.5)*fw)+'" y="'+(H-8)+'" text-anchor="middle" font-size="12" fill="#8a7d6d">'+f+'</text>');
+  for(let f=0;f<=FRETS;f++) g+='<line x1="'+(left+f*fw)+'" x2="'+(left+f*fw)+'" y1="'+top+'" y2="'+bottom+'" stroke="'+(f?"#4a4136":"#f3ede4")+'" stroke-width="'+(f?1:4)+'"/>';
+  OPEN.forEach((open,i)=>{
+    const y=top+i*gap;
+    g+='<line x1="'+left+'" x2="'+(left+FRETS*fw)+'" y1="'+y+'" y2="'+y+'" stroke="#6b6054" stroke-width="'+(1+i*.3)+'"/><text x="10" y="'+(y+4)+'" font-size="12" fill="#b3a696">'+"EBGDAEB"[i]+'</text>';
+    for(let f=0;f<=FRETS;f++){
+      const d=dot(i,f); if(!d) continue;
+      const x=f?left+(f-.5)*fw:left-20;
+      g+='<circle cx="'+x+'" cy="'+y+'" r="12" fill="'+(d.root?"#e0a458":"#2a251f")+'" stroke="'+(d.root?"#e0a458":"#8a7d6d")+'"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" font-size="11" font-weight="600" fill="'+(d.root?"#241a0c":"#f3ede4")+'">'+d.label+'</text>';
+    }
+  });
+  return '<div class="neck"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Seven-string fretboard">'+g+'</svg></div>';
+}
+function opts(list,cur){ return list.map(o=>'<option value="'+esc(o[0])+'"'+(String(cur)===String(o[0])?" selected":"")+'>'+esc(o[1])+'</option>').join(""); }
+function sel(label,field,list,cur){ return '<label>'+label+'<select data-f="'+field+'">'+opts(list,cur)+'</select></label>'; }
+function randomScale(){ return {key:pick(KEYS),name:pick(Object.keys(SCALES)),show:(session&&session.scale&&session.scale.show)||"name"}; }
+function scaleBox(){
+  const sc=session.scale,notes=scaleNotes(sc.key,sc.name);
+  return '<div class="scalebox"><div class="scalectl">'+sel("Show","show",[["name","Note names"],["degree","Intervals"]],sc.show)+'</div>'
+    +'<p class="scalenotes"><b>'+esc(sc.key+" "+sc.name.toLowerCase())+':</b> '+notes.map(n=>n.name).join("  ")+'</p>'
+    +fretboard((i,f)=>{ const n=notes.find(x=>x.pc===(OPEN[i]+f)%12); return n&&{root:n===notes[0],label:sc.show==="degree"?n.degree:n.name}; })+'</div>';
+}
+// Chord on a scale degree; "scale" quality stays diatonic
+function chord(deg,quality){
+  const n=scaleNotes(session.scale.key,session.scale.name);
+  let tones=[0,2,4].map(s=>n[(deg+s)%7]);
+  const iv=tones.map(t=>(t.pc-tones[0].pc+12)%12);
+  let q=Object.keys(QUAL).find(k=>QUAL[k][1]===iv[1]&&QUAL[k][2]===iv[2]);
+  if(quality!=="scale"){
+    q=quality;
+    const L="CDEFGAB",nat=[0,2,4,5,7,9,11],start=L.indexOf(tones[0].name[0]);
+    tones=QUAL[q].map((step,i)=>{
+      const l=(start+i*2)%7,pc=(tones[0].pc+step)%12,a=((pc-nat[l]+18)%12)-6;
+      return {pc,name:L[l]+(a>0?"♯".repeat(a):"♭".repeat(-a))};
+    });
+  }
+  return {tones,title:tones[0].name+" "+q};
+}
+function voicing(tones,set,inv){
+  const strings=[set+2,set+1,set]; // low to high
+  let prev=0;
+  const out=strings.map((s,k)=>{
+    const t=tones[(k+inv)%3], open=OPEN_MIDI[s];
+    let p=k?prev+1:open;
+    while(p%12!==t.pc) p++;
+    prev=p;
+    return {s,fret:p-open,label:t.name,root:(k+inv)%3===0};
+  });
+  while(out.some(d=>d.fret<0)) out.forEach(d=>d.fret+=12);
+  return out;
+}
+function triadBox(){
+  const tr=session.triad,deg=playing===null?tr.deg:PROG[playing%4],c=chord(deg,tr.quality),v=voicing(c.tones,+tr.set,+tr.inv);
+  const degrees=[0,1,2,3,4,5,6].map(d=>[d,(d+1)+" · "+chord(d,"scale").title]);
+  const apply=session.apply;
+  return '<div class="scalebox"><div class="scalectl">'
+    +sel("Chord","deg",degrees,tr.deg)
+    +sel("Quality","quality",[["scale","From scale"]].concat(Object.keys(QUAL).map(q=>[q,q])),tr.quality)
+    +sel("Strings","set",SETS.map((s,i)=>[i,s]),tr.set)
+    +sel("Inversion","inv",[[0,"Root position"],[1,"1st"],[2,"2nd"]],tr.inv)
+    +'<button class="btn small" data-play>'+(playing===null?"Play 1-4-5-1":"Stop 1-4-5-1")+'</button></div>'
+    +'<p class="scalenotes"><b>'+esc(c.title)+':</b> '+c.tones.map(t=>t.name).join("  ")+'</p>'
+    +fretboard((i,f)=>v.find(d=>d.s===i&&d.fret===f))
+    +(apply?'<p class="detail"><b>Apply it:</b> '+esc(apply.task)+(apply.detail?". "+esc(apply.detail):"")+' <button class="btn small" data-done="'+esc(apply.task)+'" data-tab="Chords">Mark done</button></p>':"")
+    +'</div>';
+}
+function techList(){ return ["Picking","Rhythm"].flatMap(t=>(DATA[t]||[]).map(i=>({tab:t,task:i.task,detail:i.detail||"",status:statusOf(t,i)}))); }
+function randomTech(){
+  const tab=pick(["Picking","Rhythm"]),it=weightedPick(tab,[]);
+  return it?tab+"|"+it.task:"blend";
+}
+function techBox(){
+  const list=techList(), cur=list.find(i=>keyFor(i.tab,i.task)===session.tech);
+  let options=["Picking","Rhythm"].map(t=>'<optgroup label="'+t+'">'+opts(list.filter(i=>i.tab===t).map(i=>[keyFor(t,i.task),(i.status==="Done"?"✓ ":"")+i.task]),session.tech)+'</optgroup>').join("");
+  options+=opts([["blend","Combine them"]],session.tech);
+  let body;
+  if(cur){
+    body='<p class="blendtext">'+esc(cur.detail||"No description in the sheet.")+'</p><button class="btn small" data-done="'+esc(cur.task)+'" data-tab="'+cur.tab+'">Mark done</button> <span class="pill">'+cur.status+'</span>';
+  }else{
+    const b=BLENDS[session.blend%BLENDS.length];
+    body='<p class="blendtext"><b>'+esc(b.title)+'.</b> '+esc(b.text.replace(/\{key\}/g,session.scale.key))+'</p><button class="btn small" data-combo>Another combo</button>';
+  }
+  return '<div class="scalebox"><div class="scalectl"><label>Technique<select data-f="tech">'+options+'</select></label></div>'+body+'</div>';
+}
+function renderItem(item){
+  const st=statusOf(item.tab,item);
+  return '<div class="item"><div class="itemtop"><h3 class="task">'+esc(item.task)+'</h3><span class="pill '+(st==="Done"?"done":st==="Doing"?"doing":"")+'">'+st+'</span></div>'
+    +(item.detail?'<details class="detail"><summary>Notes</summary><p>'+esc(item.detail)+'</p></details>':"")
+    +'<div class="itemfoot"><button class="btn small" data-done="'+esc(item.task)+'" data-tab="'+item.tab+'">Mark done</button></div></div>';
 }
 function renderBlock(block){
-  const items = (session.blocks[block.id]||[]);
-  const heading = '<div class="blockhead"><div class="blocktitle"><span class="eyebrow">'+block.label+'</span><span class="dur">'+block.mins+' min</span></div>'
-    + '<button class="btn small ghost" data-reshuffle="'+block.id+'">Reshuffle</button></div>';
-  const body = items.length
-    ? items.map(it=>renderItem(it, block)).join("")
-    : '<div class="item"><p class="muted">No exercises available in this tab.</p></div>';
-  const t = timerState(block.id);
-  const footer = '<div class="blocktimer"><span class="muted">Block timer</span><div class="spacer"></div>'
-    + '<div class="timer"><span class="time" data-time="'+block.id+'">'+fmt(t.remaining)+'</span>'
-    + '<button class="btn small ghost" data-start="'+block.id+'">Start</button>'
-    + '<button class="btn small ghost" data-reset="'+block.id+'">Reset</button></div></div>';
-  return '<article class="block'+(block.local ? " blend" : "")+'" data-block="'+block.id+'">'+heading+body+footer+(block.id === "triads" ? triadGallery() : "")+'</article>';
+  let body=block.id==="wu"?scaleBox():block.id==="triads"?triadBox():techBox();
+  if(block.id!=="tech") body+=(session.blocks[block.id]||[]).map(renderItem).join("");
+  return '<article class="block" data-block="'+block.id+'"><div class="blockhead"><div class="blocktitle"><span class="eyebrow">'+block.label+'</span><span class="dur">10 min</span></div><button class="btn small ghost" data-reshuffle="'+block.id+'">Reshuffle</button></div>'+body+'</article>';
 }
 function renderSession(){
-  const area = document.getElementById("sessionArea");
-  if(!session || !session.blocks || !Object.keys(session.blocks).length){
-    area.innerHTML = document.getElementById("emptyState") ? document.getElementById("emptyState").outerHTML
-      : '<div class="empty"><h2>Ready when you are</h2><p>Press shuffle to build a session.</p><button class="btn primary" id="shuffleHero">Shuffle session</button></div>';
-    const hero = document.getElementById("shuffleHero");
-    if(hero) hero.addEventListener("click", startShuffle);
-    updateDateLine();
+  const area=document.getElementById("sessionArea");
+  updateDateLine();
+  if(!session){
+    const hero=document.getElementById("shuffleHero"); if(hero) hero.onclick=startShuffle;
     return;
   }
-  if(!session.blocks.blend){ session.blocks.blend = [makeBlend()]; saveSession(); }
-  const n = sessionItems().length;
-  const summary = '<div class="summary"><span class="chipstat"><b>'+totalMins()+' min</b> session</span><span class="chipstat"><b>'+n+'</b> exercises</span><span class="chipstat">'+esc(prettyDate(session.date))+'</span></div>';
-  area.innerHTML = summary + BLOCKS.map(renderBlock).join("");
-  updateDateLine();
+  const scrolls=[...area.querySelectorAll(".neck")].map(n=>n.scrollLeft);
+  const sc=session.scale;
+  area.innerHTML='<div class="bar"><div class="scalectl">'+sel("Key","key",KEYS.map(k=>[k,k]),sc.key)+sel("Scale","name",Object.keys(SCALES).map(k=>[k,k]),sc.name)
+    +'<label>BPM<input type="number" data-f="bpm" min="40" max="220" value="'+session.bpm+'"></label><button class="btn small" data-metro></button></div>'
+    +'<div class="scalectl"><span id="section"></span><span class="time" id="clock"></span><button class="btn small primary" data-timer="start"></button><button class="btn small ghost" data-timer="next">Next section</button><button class="btn small ghost" data-timer="reset">Reset</button></div></div>'
+    +BLOCKS.map(renderBlock).join("");
+  area.querySelectorAll(".neck").forEach((n,i)=>n.scrollLeft=scrolls[i]||0);
   tickAll();
 }
 function updateDateLine(){
@@ -446,60 +535,59 @@ async function markDone(tab, task){
   const el = sessionItems().find(i=>i.tab===tab && i.task===task);
   if(el) el.status = "Done";
   saveSession();
+  if(session.apply && tab==="Chords" && session.apply.task===task) session.apply.status="Done";
+  saveSession();
   renderSession();
   const sent = await postToSheet({action:"status", sheet:tab, task:task, status:"Done"});
   toast(sent ? "Marked done and sent to sheet" : "Marked done on this device");
 }
 function reshuffleBlock(id){
-  const block = blockById(id);
-  const current = session.blocks[id] || [];
-  if(block.local){
-    session.blocks[id] = [makeBlend(current[0] && current[0].task)];
-    session.timers[id] = {remaining: block.mins*60, running:false, endAt:null};
-    saveSession();
-    renderSession();
-    toast("Reshuffled " + block.label.toLowerCase());
-    return;
+  if(id==="tech"){ session.tech=randomTech(); }
+  else{
+    session.blocks[id]=buildBlock(blockById(id));
+    if(id==="wu") session.scale=randomScale();
+    else { session.triad.set=rand(5); session.triad.inv=rand(3); session.apply=buildBlock({tab:"Chords",count:1})[0]; }
   }
-  const others = BLOCKS.filter(b=>b.id!==id).flatMap(b=>(session.blocks[b.id]||[]).map(i=>i.task));
-  const it = weightedPick(block.tab, current.map(i=>i.task).concat(others));
-  if(!it){ toast("No other exercise available"); return; }
-  session.blocks[id] = [makeItem(block.tab, it)];
-  session.timers[id] = {remaining: block.mins*60, running:false, endAt:null};
-  saveSession();
-  renderSession();
-  toast("Reshuffled " + block.label.toLowerCase());
+  saveSession(); renderSession();
 }
-function timerControl(id, action){
-  const t = timerState(id);
-  if(action === "start"){
-    if(t.running){ t.running = false; t.remaining = Math.max(0, (t.endAt - Date.now())/1000); t.endAt = null; }
-    else { t.running = true; t.endAt = Date.now() + t.remaining*1000; }
-  } else {
-    t.running = false; t.endAt = null; t.remaining = blockById(id).mins*60;
-  }
-  saveSession();
-  renderSession();
+function elapsed(){ const t=session.clock; return Math.min(1800,t.used+(t.start?(Date.now()-t.start)/1000:0)); }
+function timerControl(action){
+  const t=session.clock,e=elapsed();
+  if(action==="start"){ if(t.start){ t.used=e; t.start=null; } else { if(e>=1800) t.used=0; t.start=Date.now(); } }
+  else if(action==="next"){ t.used=Math.min(1800,(Math.floor(e/600)+1)*600); if(t.start) t.start=Date.now(); }
+  else { t.used=0; t.start=null; }
+  saveSession(); tickAll();
 }
+let lastSection=null;
 function tickAll(){
-  const now = Date.now();
-  BLOCKS.forEach(b=>{
-    const t = timerState(b.id);
-    if(t.running){
-      t.remaining = Math.max(0, (t.endAt - now)/1000);
-      if(t.remaining <= 0){ t.running = false; t.endAt = null; }
-    }
-    const el = document.querySelector('[data-time="'+b.id+'"]');
-    if(el){
-      el.textContent = fmt(t.remaining);
-      el.classList.toggle("warn", t.remaining > 0 && t.remaining <= 60);
-      el.classList.toggle("zero", t.remaining <= 0);
-    }
-    const btn = document.querySelector('[data-start="'+b.id+'"]');
-    if(btn) btn.textContent = t.running ? "Pause" : "Start";
-  });
+  if(!session||!document.getElementById("clock")) return;
+  const e=elapsed(), i=Math.min(2,Math.floor(e/600));
+  if(e>=1800&&session.clock.start){ session.clock={used:1800,start:null}; saveSession(); toast("Session complete"); }
+  else if(session.clock.start&&lastSection!==null&&i!==lastSection) toast("Next: "+BLOCKS[i].label);
+  lastSection=i;
+  document.getElementById("section").textContent=BLOCKS[i].label;
+  document.getElementById("clock").textContent=fmt((i+1)*600-e);
+  document.querySelector('[data-timer="start"]').textContent=session.clock.start?"Pause":"Start";
+  document.querySelector('[data-metro]').textContent=metro?"Stop metronome":"Metronome";
+  document.querySelectorAll(".block").forEach((b,n)=>b.classList.toggle("now",n===i));
 }
-
+let audio=null,metro=null,beat=0,playing=null;
+function click(accent){
+  audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+  audio.resume();
+  const o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime;
+  o.frequency.value=accent?1500:1000; g.gain.setValueAtTime(.3,now); g.gain.exponentialRampToValueAtTime(.001,now+.05);
+  o.connect(g).connect(audio.destination); o.start(now); o.stop(now+.06);
+}
+function stopMetro(){ clearInterval(metro); metro=null; playing=null; }
+function startMetro(){
+  clearInterval(metro); beat=0;
+  const step=()=>{
+    if(playing!==null&&beat&&beat%4===0){ playing++; renderSession(); }
+    click(beat%4===0); beat++;
+  };
+  metro=setInterval(step,60000/session.bpm); step();
+}
 function parseCSV(text){
   const rows = []; let row = []; let field = ""; let q = false;
   for(let i=0;i<text.length;i++){
@@ -519,7 +607,7 @@ function parseCSV(text){
   return rows;
 }
 function csvUrl(tab){
-  return "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?tqx=out:csv&sheet=" + encodeURIComponent(tab);
+  return "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/gviz/tq?tqx=out:csv&headers=1&sheet=" + encodeURIComponent(tab);
 }
 async function fetchTab(tab){
   const ctrl = new AbortController();
@@ -532,11 +620,14 @@ async function fetchTab(tab){
     if(/^\s*</.test(text)) throw new Error("not csv");
     const rows = parseCSV(text);
     const out = [];
+    const head = (rows[0]||[]).map(h=>String(h).trim().toLowerCase());
+    const col = (name, fallback) => head.indexOf(name) >= 0 ? head.indexOf(name) : fallback;
+    const ti = col("task",0), si = col("status",ti+1), di = col("description",si+1);
     rows.slice(1).forEach(r=>{
-      const task = String(r[0]||"").trim();
+      const task = String(r[ti]||"").trim();
       if(!task) return;
-      const status = normalizeStatus(r[1]);
-      const detail = String(r[2]||r[3]||"").trim();
+      const status = normalizeStatus(r[si]);
+      const detail = String(r[di]||r[di+1]||"").trim();
       out.push({task, status, detail});
     });
     if(!out.length) throw new Error("empty");
@@ -583,22 +674,28 @@ document.getElementById("saveEndpoint").addEventListener("click", ()=>{
   toast("Settings saved");
 });
 document.getElementById("resetBtn").addEventListener("click", resetStatuses);
-document.addEventListener("click", (e)=>{
-  const done = e.target.closest("[data-done]");
-  if(done){
-    const blockEl = done.closest(".block");
-    const block = blockById(blockEl.dataset.block);
-    markDone(block.tab, done.dataset.done);
-    return;
-  }
-  const rs = e.target.closest("[data-reshuffle]");
-  if(rs){ reshuffleBlock(rs.dataset.reshuffle); return; }
-  const st = e.target.closest("[data-start]");
-  if(st){ timerControl(st.dataset.start, "start"); return; }
-  const rt = e.target.closest("[data-reset]");
-  if(rt){ timerControl(rt.dataset.reset, "reset"); return; }
+document.addEventListener("change", e=>{
+  const f=e.target.dataset.f;
+  if(!f) return;
+  const v=e.target.value;
+  if(f==="key"||f==="name"||f==="show") session.scale[f]=v;
+  else if(f==="bpm"){ session.bpm=Math.min(220,Math.max(40,+v||80)); if(metro) startMetro(); }
+  else if(f==="tech") session.tech=v;
+  else session.triad[f]=f==="quality"?v:+v;
+  saveSession(); renderSession();
+});
+document.addEventListener("click", e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  const d=b.dataset;
+  if("done" in d) markDone(d.tab,d.done);
+  else if(d.reshuffle) reshuffleBlock(d.reshuffle);
+  else if(d.timer) timerControl(d.timer);
+  else if("combo" in d){ session.blend++; saveSession(); renderSession(); }
+  else if("metro" in d){ if(metro) stopMetro(); else startMetro(); renderSession(); }
+  else if("play" in d){ if(playing===null){ playing=0; startMetro(); } else stopMetro(); renderSession(); }
 });
 
+if(session && session.v!==2) session=null;
 applyOverrides();
 renderSettings();
 renderHistory();
