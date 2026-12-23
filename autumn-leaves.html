@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Autumn Leaves walkthrough</title>
+<style>
+body{margin:0;background:#151311;color:#f3ede4;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{padding:16px 32px}@media(max-width:560px){main{padding:16px}}
+a{color:#e0a458}h1{font-size:22px;margin:10px 0}
+button,select{font:inherit;font-size:14px;color:#f3ede4;background:#2a251f;border:1px solid #3a332b;border-radius:8px;padding:8px 11px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#chord{font-size:40px;font-weight:700;margin:14px 0 0}
+#info,#next{color:#b3a696;margin:4px 0}
+svg{display:block;width:100%;max-width:1000px;height:auto}
+#chart{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#chart button{padding:8px 2px}
+#chart button.on{background:#e0a458;color:#241a0c}
+</style></head><body><main>
+<a href="index.html">Back to practice</a>
+<h1>Autumn Leaves</h1>
+<div class="row">
+<select id="key" aria-label="Key"><option value="0">E minor</option><option value="3">G minor</option></select>
+<select id="set" aria-label="Strings"><option value="1">D G B strings</option><option value="2">G B E strings</option><option value="0">A D G strings</option></select>
+<select id="type" aria-label="Voicing"><option value="t">Triads (1 3 5)</option><option value="s">Shells (1 3 7)</option></select>
+</div>
+<div id="chord"></div><p id="info"></p>
+<svg id="neck" viewBox="0 0 360 150" role="img"></svg>
+<p id="next"></p>
+<div class="row"><button id="prev">Previous</button><button id="fwd">Next chord</button><button id="play">Auto step</button>
+<select id="bpm" aria-label="Tempo"><option>60</option><option selected>80</option><option>100</option><option>120</option></select></div>
+<div id="chart"></div>
+</main>
+<script>
+const NAMES=["C","Db","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+const Q={m7:[0,3,7,10],"7":[0,4,7,10],maj7:[0,4,7,11],m7b5:[0,3,6,10],m:[0,3,7,10]};
+const A="Am7 D7 Gmaj7 Cmaj7 F#m7b5 B7 Em:8";
+const FORM=[A,A,"F#m7b5 B7 Em:8 Am7 D7 Gmaj7 Cmaj7","F#m7b5 B7 Em7:2 Eb7:2 Dm7:2 Db7:2 Cmaj7 B7 Em:8"].join(" ").split(" ");
+const SETS=[[9,2,7],[2,7,11],[7,11,4]],SN=[["A","D","G"],["D","G","B"],["G","B","E"]];
+const $=id=>document.getElementById(id);
+let i=0,timer=null,seq=[];
+function parse(tok){
+  let [c,beats]=tok.split(":");
+  const m=c.match(/^([A-G][b#]?)(.*)$/);
+  let root=NAMES.indexOf(m[1]);root=(root+Number($("key").value))%12;
+  return {name:NAMES[root]+m[2],root,q:m[2],beats:Number(beats||4)};
+}
+// all close shapes on the chosen strings, then pick the one nearest the last
+function shapes(ch){
+  const iv=Q[ch.q],use=$("type").value==="t"?[0,1,2]:[0,1,3];
+  const tones=use.map(n=>({pc:(ch.root+iv[n])%12,deg:n===0?"R":n===1?(iv[1]===3?"b3":"3"):n===2?(iv[2]===6?"b5":"5"):(iv[3]===11?"7":"b7")}));
+  if($("type").value==="s"&&ch.q==="m"){tones[2]={pc:(ch.root+7)%12,deg:"5"};}
+  const open=SETS[$("set").value],out=[];
+  for(let r=0;r<3;r++){
+    const order=[0,1,2].map(k=>tones[(k+r)%3]);
+    for(const oct of [0,12]){
+      const f=order.map((t,s)=>(t.pc-open[s]+12)%12);
+      f[0]+=oct;
+      for(let s=1;s<3;s++){while(f[s]<f[0]-4)f[s]+=12;while(f[s]-12>=f[0]-4&&f[s]-12>=0)f[s]-=12;}
+      if(Math.max(...f)-Math.min(...f)<=4&&Math.max(...f)<=15)out.push({f,t:order});
+    }
+  }
+  return out;
+}
+function build(){
+  let last=null;
+  seq=FORM.map(tok=>{
+    const ch=parse(tok);
+    const cost=s=>last?s.f.reduce((a,v,k)=>a+Math.abs(v-last[k]),0):Math.abs(s.f[1]-7)*3;
+    const best=shapes(ch).sort((a,b)=>cost(a)-cost(b))[0];
+    last=best.f;return {...ch,...best};
+  });
+  $("chart").innerHTML=seq.map((c,n)=>`<button data-n="${n}">${c.name}</button>`).join("");
+  show();
+}
+function show(){
+  const c=seq[i],set=$("set").value;
+  $("chord").textContent=c.name;
+  $("info").textContent=`Chord ${i+1} of ${seq.length}, ${c.beats} beats. Low to high: `+c.t.map((t,k)=>`${SN[set][k]} string fret ${c.f[k]} (${t.deg})`).join(", ");
+  $("next").textContent="Up next: "+seq[(i+1)%seq.length].name;
+  const lo=Math.max(1,Math.min(...c.f.filter(v=>v>0))-1),x=n=>50+(n+.5)*58;
+  let s="";
+  for(let k=0;k<3;k++){const y=110-k*40;s+=`<line x1="50" x2="340" y1="${y}" y2="${y}" stroke="#8a7d6d"/><text x="6" y="${y+5}" fill="#b3a696">${SN[set][k]}</text>`;}
+  for(let n=0;n<=5;n++)s+=`<line x1="${50+n*58}" x2="${50+n*58}" y1="30" y2="110" stroke="#3a332b" stroke-width="${n===0&&lo===1?6:2}"/>`;
+  for(let n=0;n<5;n++)s+=`<text x="${x(n)}" y="142" text-anchor="middle" fill="#8a7d6d" font-size="12">${lo+n}</text>`;
+  c.f.forEach((v,k)=>{const y=110-k*40,cx=v===0?32:x(v-lo),root=c.t[k].deg==="R";
+    s+=`<circle cx="${cx}" cy="${y}" r="14" fill="${root?"#e0a458":"#f3ede4"}"/><text x="${cx}" y="${y+5}" text-anchor="middle" font-size="13" font-weight="700" fill="#241a0c">${c.t[k].deg}</text>`;});
+  $("neck").innerHTML=s;$("neck").setAttribute("aria-label",c.name+" shape");
+  [...$("chart").children].forEach((b,n)=>b.classList.toggle("on",n===i));
+}
+const go=n=>{i=(n+seq.length)%seq.length;show();};
+function stop(){clearTimeout(timer);timer=null;$("play").textContent="Auto step";}
+function run(){timer=setTimeout(()=>{go(i+1);run();},seq[i].beats*60000/$("bpm").value);}
+$("play").onclick=()=>{if(timer)return stop();$("play").textContent="Stop";run();};
+$("fwd").onclick=()=>{stop();go(i+1)};$("prev").onclick=()=>{stop();go(i-1)};
+$("chart").onclick=e=>{if(e.target.dataset.n){stop();go(+e.target.dataset.n)}};
+["key","set","type"].forEach(id=>$(id).onchange=()=>{stop();build()});
+build();
+</script></body></html>
