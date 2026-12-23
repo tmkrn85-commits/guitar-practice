@@ -145,6 +145,13 @@ header.top{
 .scalectl input{width:76px;background:#171411;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:7px;font:inherit}
 .scalectl select{max-width:100%}
 .block.now{border-color:var(--amber)}
+/* Desktop: use the full window width */
+@media(min-width:900px){
+  .wrap,.topinner{max-width:none;padding-left:32px;padding-right:32px}
+  #sessionArea:not(:has(.empty)){display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+  #sessionArea .bar,#sessionArea .block[data-block="wu"]{grid-column:1/-1}
+  #sessionArea .block{margin:0;min-width:0}
+}
 </style>
 </head>
 <body>
