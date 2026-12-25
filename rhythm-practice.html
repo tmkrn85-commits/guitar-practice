@@ -20,12 +20,12 @@ body{
 }
 button, select, input{font:inherit;color:inherit}
 button{cursor:pointer}
-.wrap{max-width:880px;margin:0 auto;padding:0 16px 64px}
+.wrap{max-width:960px;margin:0 auto;padding:0 16px 64px}
 header.top{
   position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);
   background:rgba(21,19,17,.86);border-bottom:1px solid var(--line);
 }
-.topinner{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.topinner{max-width:960px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .brand{flex:1;min-width:180px}
 .brand h1{font-size:19px;margin:0;letter-spacing:.2px;font-weight:650}
 .brand p{margin:1px 0 0;font-size:12px;color:var(--muted)}
@@ -80,12 +80,36 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .drill-tab b{display:block;font-size:13px;margin-bottom:2px}
 
 .drill-desc{font-size:13px;color:var(--muted);margin:0 0 12px}
-.scale-strip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 0}
-.note-pill{
-  font-size:11px;padding:3px 8px;border-radius:6px;background:#1b1815;border:1px solid var(--line);color:var(--muted);
-  font-variant-numeric:tabular-nums;
+
+/* Seven-string SVG Fretboard */
+.fretboard-wrap{
+  width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;
+  background:#171411;border:1px solid var(--line);border-radius:12px;padding:12px 10px 8px;
 }
-.note-pill.active{background:var(--amber);border-color:var(--amber);color:#241a0c;font-weight:700}
+.fretboard-svg{
+  display:block;width:100%;min-width:760px;height:auto;user-select:none;
+}
+.fret-dot{
+  transition:opacity .08s ease, transform .08s ease, fill .08s ease, stroke .08s ease;
+  transform-box:fill-box;transform-origin:center;
+}
+.fret-dot.is-active circle{
+  stroke:#fff7e8 !important;
+  stroke-width:2.5 !important;
+  filter:drop-shadow(0 0 6px rgba(243,237,228,.75));
+}
+.fret-dot.is-active{
+  opacity:1 !important;
+  transform:scale(1.18);
+}
+.legend{
+  display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:11px;color:var(--muted);align-items:center;
+}
+.legend-item{display:inline-flex;align-items:center;gap:6px}
+.swatch{width:12px;height:12px;border-radius:50%;display:inline-block;border:1px solid #594f43}
+.swatch.root{background:#e0a458;border-color:#e0a458}
+.swatch.scale{background:#221e1a;border-color:#8a7d6d}
+.swatch.active{background:#f3ede4;border-color:#fff7e8;box-shadow:0 0 6px rgba(243,237,228,.7)}
 
 .measures{display:flex;flex-direction:column;gap:12px;margin-top:14px}
 .measure{
@@ -96,7 +120,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .beats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 @media (max-width:600px){ .beats-grid{grid-template-columns:repeat(2,1fr)} }
 .beat-box{
-  background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px;min-height:76px;
+  background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px;min-height:64px;
   display:flex;flex-direction:column;justify-content:space-between;transition:border-color .1s, background .1s;
 }
 .beat-box.active-beat{border-color:rgba(224,164,88,.7);background:rgba(224,164,88,.06)}
@@ -104,16 +128,15 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 .beat-type{color:var(--amber);font-weight:650}
 .sub-cells{display:flex;gap:4px}
 .sub-cell{
-  flex:1;background:#151311;border:1px solid var(--line);border-radius:6px;padding:6px 2px;
+  flex:1;background:#151311;border:1px solid var(--line);border-radius:6px;padding:8px 2px;
   text-align:center;transition:all .08s;min-width:0;
 }
-.sub-cell .count{display:block;font-size:11px;color:var(--muted);font-weight:600;line-height:1.2}
-.sub-cell .note{display:block;font-size:12px;color:var(--text);font-weight:700;margin-top:3px}
+.sub-cell .count{display:block;font-size:12px;color:var(--muted);font-weight:700;line-height:1.2}
 .sub-cell.active{
   background:var(--amber);border-color:var(--amber);transform:translateY(-1px);
   box-shadow:0 0 12px rgba(224,164,88,.35);
 }
-.sub-cell.active .count, .sub-cell.active .note{color:#241a0c}
+.sub-cell.active .count{color:#241a0c}
 
 .count-banner{
   margin-top:14px;background:#171411;border:1px solid var(--line);border-radius:12px;padding:12px 16px;
@@ -139,7 +162,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
   <div class="topinner">
     <div class="brand">
       <h1>Rhythm &amp; Subdivision Practice</h1>
-      <p>Metronome drills wired to your selected scale</p>
+      <p>7-string fretboard metronome drills wired to your selected scale</p>
     </div>
     <a class="btn small ghost" href="index.html">&larr; Back to Practice</a>
   </div>
@@ -170,17 +193,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
           <label for="scaleSelect">Scale</label>
           <select id="scaleSelect"></select>
         </div>
-        <div class="ctrl">
-          <label for="octavesSelect">Range</label>
-          <select id="octavesSelect">
-            <option value="1">1 Octave (up &amp; down)</option>
-            <option value="2">2 Octaves (up &amp; down)</option>
-            <option value="single">Single Note (Root only)</option>
-          </select>
-        </div>
       </div>
-
-      <div class="scale-strip" id="scaleStrip"></div>
 
       <div class="bpm-row">
         <span class="bpm-display"><span id="bpmValue">70</span> <span style="font-size:12px;color:var(--muted);font-weight:500">BPM</span></span>
@@ -201,7 +214,25 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
           <div style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim)">Current Count</div>
           <div class="count-big" id="liveCount">&mdash;</div>
         </div>
-        <div class="count-note" id="liveInfo">Press <b>Start Metronome</b> to walk up and down the selected scale.</div>
+        <div class="count-note" id="liveInfo">Press <b>Start Metronome</b> to walk up and down the 7-string neck.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7-String Full Neck Fretboard -->
+  <section class="block">
+    <div class="blockhead">
+      <div class="blocktitle">
+        <span class="eyebrow">7-String Fretboard</span>
+        <span class="dur" id="fbSubtitle">Frets 0–17 &middot; B Standard (E4–B1)</span>
+      </div>
+    </div>
+    <div class="body">
+      <div class="fretboard-wrap" id="fretboardWrap"></div>
+      <div class="legend">
+        <span class="legend-item"><span class="swatch root"></span> Root note</span>
+        <span class="legend-item"><span class="swatch scale"></span> Scale note (dimmed while playing)</span>
+        <span class="legend-item"><span class="swatch active"></span> Active beat note</span>
       </div>
     </div>
   </section>
@@ -221,7 +252,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
     </div>
   </section>
 
-  <!-- Practice Tips from the Transcript -->
+  <!-- Practice Tips -->
   <details class="panel">
     <summary>How to use these drills (Adhesion Method)</summary>
     <div class="panelbody">
@@ -229,7 +260,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
         <li><b>Find your sweet spot:</b> Start at a slow tempo (40–70 BPM) where you can consistently adhere to the click instead of fighting it.</li>
         <li><b>Push and pull back:</b> Once a drill feels locked in, bump the BPM up by 5 until you start falling off the beat. Drop back slightly, rebuild accuracy, then push forward again.</li>
         <li><b>Count out loud:</b> Say <i>1 2 3 4</i> (quarters), <i>1 &amp; 2 &amp;</i> (eighths), <i>tri-p-let</i> (triplets), and <i>1 e &amp; a</i> (sixteenths) to internalize each subdivision.</li>
-        <li><b>Accuracy over speed:</b> The goal is hearing and feeling the density shift between beats, not playing as fast as possible.</li>
+        <li><b>Follow the neck:</b> The highlight ascends from the lowest pitch on the B1 string up to the highest pitch on the E4 string, then descends back down in time with each subdivision.</li>
       </ul>
     </div>
   </details>
@@ -238,7 +269,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 
 <script>
 (() => {
-  // ===== Music Theory & Scales =====
+  // ===== Music Theory & 7-String Tuning =====
   const NOTES = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
   const SCALES = {
     major:       { label: 'Major (Ionian)',       intervals: [0,2,4,5,7,9,11] },
@@ -251,43 +282,209 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
     harm_min:    { label: 'Harmonic Minor',       intervals: [0,2,3,5,7,8,11] }
   };
 
-  // Frequency helper (MIDI 48 = C3, guitar-friendly register)
+  // Top-to-bottom strings: E4, B3, G3, D3, A2, E2, B1
+  const STRINGS = [
+    { name: 'E4', midi: 64 },
+    { name: 'B3', midi: 59 },
+    { name: 'G3', midi: 55 },
+    { name: 'D3', midi: 50 },
+    { name: 'A2', midi: 45 },
+    { name: 'E2', midi: 40 },
+    { name: 'B1', midi: 35 }
+  ];
+  const FRET_COUNT = 18; // frets 0..17
+  const MARKER_FRETS = [3, 5, 7, 9, 12, 15, 17];
+
   function midiToFreq(midi) {
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
-  function rootToBaseMidi(rootIndex) {
-    // Place root between E2 (40) and Eb3 (51) so 1-2 octaves sit comfortably
-    return 48 + rootIndex; // C3..B3
-  }
 
-  function buildScaleWalk(rootIndex, scaleKey, rangeMode) {
-    const intervals = SCALES[scaleKey].intervals;
-    const baseMidi = rootToBaseMidi(rootIndex);
-    if (rangeMode === 'single') {
-      return [{ name: NOTES[rootIndex], midi: baseMidi, degree: 0 }];
-    }
-    const octaves = rangeMode === '2' ? 2 : 1;
-    const up = [];
-    for (let o = 0; o < octaves; o++) {
-      for (let i = 0; i < intervals.length; i++) {
-        const midi = baseMidi + o * 12 + intervals[i];
-        up.push({ name: NOTES[(rootIndex + intervals[i]) % 12], midi, degree: i });
+  // ===== Build All Scale Positions & Ascending-then-Descending Walk =====
+  let neckPositions = []; // every scale note on frets 0..17 across 7 strings
+  let scaleWalk = [];     // ordered lowest-to-highest MIDI, then descending back down
+
+  function buildNeckAndWalk(rootIndex, scaleKey) {
+    const intervals = new Set(SCALES[scaleKey].intervals);
+    neckPositions = [];
+
+    for (let s = 0; s < STRINGS.length; s++) {
+      const openMidi = STRINGS[s].midi;
+      for (let f = 0; f < FRET_COUNT; f++) {
+        const midi = openMidi + f;
+        const pc = midi % 12;
+        const interval = (pc - rootIndex + 12) % 12;
+        if (intervals.has(interval)) {
+          neckPositions.push({
+            id: `dot-${s}-${f}`,
+            stringIndex: s,
+            stringName: STRINGS[s].name,
+            fret: f,
+            midi,
+            pc,
+            name: NOTES[pc],
+            isRoot: interval === 0
+          });
+        }
       }
     }
-    // Top root
-    const topMidi = baseMidi + octaves * 12;
-    up.push({ name: NOTES[rootIndex], midi: topMidi, degree: 0 });
-    // Walk back down (skip repeating top and bottom roots so loop flows smoothly)
-    const down = up.slice(1, -1).reverse();
-    return up.concat(down);
+
+    // Group unique pitches across the neck so we ascend string-by-string / lowest-to-highest
+    const byMidi = new Map();
+    neckPositions.forEach(p => {
+      if (!byMidi.has(p.midi)) byMidi.set(p.midi, []);
+      byMidi.get(p.midi).push(p);
+    });
+
+    const sortedMidis = Array.from(byMidi.keys()).sort((a, b) => a - b);
+    const up = sortedMidis.map(midi => {
+      const group = byMidi.get(midi);
+      // Prefer lower string (higher stringIndex) / comfortable lower fret when identical pitch exists
+      const primary = group[0];
+      return {
+        midi,
+        name: primary.name,
+        isRoot: primary.isRoot,
+        stringName: primary.stringName,
+        fret: primary.fret,
+        ids: group.map(g => g.id)
+      };
+    });
+
+    const down = up.length > 2 ? up.slice(1, -1).reverse() : [];
+    scaleWalk = up.concat(down);
   }
 
-  // ===== Drills from Transcript =====
-  // Each beat specifies how many subdivisions (1=quarter, 2=eighth, 3=triplet, 4=sixteenth)
+  // ===== Render 7-String SVG Fretboard =====
+  function renderFretboard() {
+    const wrap = document.getElementById('fretboardWrap');
+    const padL = 44;
+    const padR = 20;
+    const padT = 20;
+    const padB = 30;
+    const fretW = 46;
+    const stringH = 26;
+    const width = padL + FRET_COUNT * fretW + padR;
+    const height = padT + (STRINGS.length - 1) * stringH + padB;
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const el = (tag, attrs = {}, text = null) => {
+      const node = document.createElementNS(svgNS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      if (text !== null) node.textContent = text;
+      return node;
+    };
+
+    const svg = el('svg', {
+      viewBox: `0 0 ${width} ${height}`,
+      class: 'fretboard-svg',
+      role: 'img',
+      'aria-label': '7-string guitar fretboard displaying selected scale notes'
+    });
+
+    // Subtle neck background (frets 1..17)
+    svg.appendChild(el('rect', {
+      x: padL + fretW,
+      y: padT - 10,
+      width: (FRET_COUNT - 1) * fretW,
+      height: (STRINGS.length - 1) * stringH + 20,
+      rx: 6,
+      fill: '#1e1a16',
+      stroke: '#3a332b',
+      'stroke-width': 1
+    }));
+
+    // Fret wires & fret labels
+    for (let f = 0; f <= FRET_COUNT; f++) {
+      const x = padL + f * fretW;
+      if (f > 0) {
+        svg.appendChild(el('line', {
+          x1: x, y1: padT - 10,
+          x2: x, y2: padT + (STRINGS.length - 1) * stringH + 10,
+          stroke: f === 1 ? '#b3a696' : '#3a332b',
+          'stroke-width': f === 1 ? 3 : 1
+        }));
+      }
+      if (f < FRET_COUNT && MARKER_FRETS.includes(f)) {
+        const cx = padL + f * fretW + fretW / 2;
+        svg.appendChild(el('text', {
+          x: cx,
+          y: height - 6,
+          fill: '#8a7d6d',
+          'font-size': 11,
+          'text-anchor': 'middle',
+          'font-family': 'inherit'
+        }, String(f)));
+      }
+    }
+
+    // String lines & string names (E4 top .. B1 bottom)
+    STRINGS.forEach((st, s) => {
+      const y = padT + s * stringH;
+      const gauge = 1.0 + s * 0.3;
+      svg.appendChild(el('line', {
+        x1: padL + fretW, y1: y,
+        x2: padL + FRET_COUNT * fretW, y2: y,
+        stroke: '#594f43',
+        'stroke-width': gauge.toFixed(2)
+      }));
+      svg.appendChild(el('text', {
+        x: padL - 10,
+        y: y + 4,
+        fill: '#b3a696',
+        'font-size': 11,
+        'font-weight': 600,
+        'text-anchor': 'end',
+        'font-family': 'inherit'
+      }, st.name));
+    });
+
+    // Scale note circles across the entire neck
+    neckPositions.forEach(pos => {
+      const cx = padL + pos.fret * fretW + fretW / 2;
+      const cy = padT + pos.stringIndex * stringH;
+      const g = el('g', {
+        id: pos.id,
+        class: 'fret-dot' + (pos.isRoot ? ' is-root' : ''),
+        style: 'opacity: 1;'
+      });
+
+      const fill = pos.isRoot ? '#e0a458' : '#221e1a';
+      const stroke = pos.isRoot ? '#e0a458' : '#8a7d6d';
+      const textFill = pos.isRoot ? '#241a0c' : '#b3a696';
+
+      g.appendChild(el('circle', {
+        cx, cy, r: 9.5,
+        fill, stroke, 'stroke-width': 1.4
+      }));
+      g.appendChild(el('text', {
+        x: cx, y: cy + 3.5,
+        fill: textFill,
+        'font-size': 8.5,
+        'font-weight': 700,
+        'text-anchor': 'middle',
+        'font-family': 'inherit'
+      }, pos.name));
+
+      svg.appendChild(g);
+    });
+
+    wrap.innerHTML = '';
+    wrap.appendChild(svg);
+  }
+
+  function setNeckDimmed(dimmed) {
+    const dots = document.querySelectorAll('.fret-dot');
+    dots.forEach(d => {
+      d.style.opacity = dimmed ? '0.38' : '1';
+      d.classList.remove('is-active');
+    });
+  }
+
+  // ===== Drills =====
   const SUB_LABELS = {
     1: b => [`${b}`],
     2: b => [`${b}`, '&'],
-    3: b => ['tri', 'p', 'let'],
+    3: () => ['tri', 'p', 'let'],
     4: b => [`${b}`, 'e', '&', 'a']
   };
   const SUB_NAMES = { 1: '1/4', 2: '8th', 3: 'Trip', 4: '16th' };
@@ -298,7 +495,6 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       title: '1. Subdivision Ladder',
       sub: '4 bars: 1/4 → 8th → Trip → 16th',
       desc: 'Progresses through each subdivision one bar at a time so you can hear and feel the note density double, triple, and quadruple per beat.',
-      recommendedBpm: 60,
       measures: [
         { label: 'Bar 1 · Quarter Notes (1 note/beat)', beats: [1,1,1,1] },
         { label: 'Bar 2 · Eighth Notes (2 notes/beat)', beats: [2,2,2,2] },
@@ -311,7 +507,6 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       title: '2. Quarter + Eighth',
       sub: '3 bars: two 1/4 + one 8th',
       desc: 'Two steady bars of quarter notes followed by one bar of eighth notes. Focus on switching cleanly between 1 and 2 notes per beat when the bar repeats.',
-      recommendedBpm: 70,
       measures: [
         { label: 'Bar 1 · Quarter Notes', beats: [1,1,1,1] },
         { label: 'Bar 2 · Quarter Notes', beats: [1,1,1,1] },
@@ -323,7 +518,6 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       title: '3. Eighth + Triplet',
       sub: '2 bars: 8th → Triplets',
       desc: 'Alternates between eighth notes and triplets to train your ear and picking hand to feel the shift from 2 notes per beat to 3 notes per beat.',
-      recommendedBpm: 65,
       measures: [
         { label: 'Bar 1 · Eighth Notes', beats: [2,2,2,2] },
         { label: 'Bar 2 · Triplets',     beats: [3,3,3,3] }
@@ -334,7 +528,6 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       title: '4. Eighth + Sixteenth',
       sub: '2 bars: 8th → 16th',
       desc: 'Alternates between eighth notes and sixteenth notes. Because 16ths are twice as fast as 8ths, keep your tempo relaxed and lock into the click.',
-      recommendedBpm: 55,
       measures: [
         { label: 'Bar 1 · Eighth Notes',    beats: [2,2,2,2] },
         { label: 'Bar 2 · Sixteenth Notes', beats: [4,4,4,4] }
@@ -345,7 +538,6 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
       title: '5. Mixed Finale',
       sub: '4 bars: all subdivisions',
       desc: 'Combines quarters, eighths, triplets, and sixteenths inside 4-bar phrases. Try counting out loud once you can play it accurately.',
-      recommendedBpm: 55,
       measures: [
         { label: 'Bar 1 · Quarters & Eighths',      beats: [1,1,2,2] },
         { label: 'Bar 2 · 1/4, 8ths & Triplets',    beats: [1,2,3,3] },
@@ -356,10 +548,9 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
   ];
 
   // ===== State =====
-  let state = {
-    rootIndex: 7, // G major default to match transcript
+  const state = {
+    rootIndex: 7, // G major default
     scaleKey: 'major',
-    rangeMode: '1',
     bpm: 70,
     drillId: 'intro',
     isPlaying: false,
@@ -369,24 +560,21 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
     countInEnabled: false
   };
 
-  let scaleWalk = [];
-  let timeline = []; // flattened array of events for current drill
+  let timeline = [];
+  let noteStepIdx = 0;
 
   function getCurrentDrill() {
     return DRILLS.find(d => d.id === state.drillId) || DRILLS[0];
   }
 
-  function rebuildData() {
-    scaleWalk = buildScaleWalk(state.rootIndex, state.scaleKey, state.rangeMode);
+  function rebuildTimeline() {
     const drill = getCurrentDrill();
     timeline = [];
-    let noteCursor = 0;
     drill.measures.forEach((m, mi) => {
       m.beats.forEach((subCount, bi) => {
         const beatNum = bi + 1;
         const labels = SUB_LABELS[subCount](beatNum);
         for (let si = 0; si < subCount; si++) {
-          const noteObj = scaleWalk[noteCursor % scaleWalk.length];
           timeline.push({
             measureIndex: mi,
             beatIndex: bi,
@@ -394,13 +582,9 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
             subIndex: si,
             subCount,
             countLabel: labels[si],
-            noteName: noteObj.name,
-            midi: noteObj.midi,
-            walkIndex: noteCursor % scaleWalk.length,
             isDownbeat: bi === 0 && si === 0,
             isBeatStart: si === 0
           });
-          noteCursor++;
         }
       });
     });
@@ -472,22 +656,22 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 
       const ev = timeline[currentEventIdx];
       const stepDur = beatDur / ev.subCount;
+      const walkStep = scaleWalk[noteStepIdx % scaleWalk.length];
 
       if (ev.isBeatStart) playClick(nextEventTime, ev.isDownbeat);
-      playGuideTone(nextEventTime, ev.midi, stepDur, ev.isDownbeat);
+      playGuideTone(nextEventTime, walkStep.midi, stepDur, ev.isDownbeat);
 
       scheduledUIs.push({
         time: nextEventTime,
         type: 'note',
         ev,
+        walkStep,
         isCycleEnd: currentEventIdx === timeline.length - 1
       });
 
       nextEventTime += stepDur;
-      currentEventIdx++;
-      if (currentEventIdx >= timeline.length) {
-        currentEventIdx = 0;
-      }
+      currentEventIdx = (currentEventIdx + 1) % timeline.length;
+      noteStepIdx = (noteStepIdx + 1) % scaleWalk.length;
     }
     lookaheadTimer = setTimeout(scheduler, LOOKAHEAD_MS);
   }
@@ -495,7 +679,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
   let rafId = null;
   let lastActiveCell = null;
   let lastActiveBeat = null;
-  let lastActivePill = null;
+  let lastActiveDots = [];
 
   function drawUI() {
     if (!state.isPlaying) return;
@@ -506,24 +690,30 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
         document.getElementById('liveCount').textContent = item.label;
         document.getElementById('liveInfo').innerHTML = 'Count-in&hellip; get ready!';
       } else {
-        const ev = item.ev;
+        const { ev, walkStep, isCycleEnd } = item;
         document.getElementById('liveCount').textContent = ev.countLabel;
         document.getElementById('liveInfo').innerHTML =
-          `Bar <b>${ev.measureIndex + 1}</b> &middot; Beat <b>${ev.beatNum}</b> &middot; Note <b>${ev.noteName}</b>`;
+          `Bar <b>${ev.measureIndex + 1}</b> &middot; Beat <b>${ev.beatNum}</b> &middot; <b>${walkStep.stringName}</b> fret <b>${walkStep.fret}</b>`;
 
         if (lastActiveCell) lastActiveCell.classList.remove('active');
         if (lastActiveBeat) lastActiveBeat.classList.remove('active-beat');
-        if (lastActivePill) lastActivePill.classList.remove('active');
+        lastActiveDots.forEach(d => d.classList.remove('is-active'));
+        lastActiveDots = [];
 
         const cell = document.getElementById(`cell-${ev.measureIndex}-${ev.beatIndex}-${ev.subIndex}`);
         const beat = document.getElementById(`beat-${ev.measureIndex}-${ev.beatIndex}`);
-        const pill = document.getElementById(`pill-${ev.walkIndex}`);
-
         if (cell) { cell.classList.add('active'); lastActiveCell = cell; }
         if (beat) { beat.classList.add('active-beat'); lastActiveBeat = beat; }
-        if (pill) { pill.classList.add('active'); lastActivePill = pill; }
 
-        if (item.isCycleEnd) {
+        walkStep.ids.forEach(id => {
+          const dot = document.getElementById(id);
+          if (dot) {
+            dot.classList.add('is-active');
+            lastActiveDots.push(dot);
+          }
+        });
+
+        if (isCycleEnd) {
           state.cycle++;
           document.getElementById('cycleCount').textContent = state.cycle;
         }
@@ -532,20 +722,25 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
     rafId = requestAnimationFrame(drawUI);
   }
 
-  function clearHighlights() {
+  function clearHighlights(restoreOpacity = true) {
     if (lastActiveCell) lastActiveCell.classList.remove('active');
     if (lastActiveBeat) lastActiveBeat.classList.remove('active-beat');
-    if (lastActivePill) lastActivePill.classList.remove('active');
-    lastActiveCell = lastActiveBeat = lastActivePill = null;
+    lastActiveDots.forEach(d => d.classList.remove('is-active'));
+    lastActiveCell = lastActiveBeat = null;
+    lastActiveDots = [];
+    if (restoreOpacity) setNeckDimmed(false);
   }
 
   function startMetronome() {
     ensureAudio();
     state.isPlaying = true;
     currentEventIdx = 0;
+    noteStepIdx = 0;
     scheduledUIs.length = 0;
     countInRemaining = state.countInEnabled ? 4 : 0;
     nextEventTime = audioCtx.currentTime + 0.06;
+
+    setNeckDimmed(true);
 
     const playBtn = document.getElementById('playBtn');
     playBtn.textContent = '■ Stop Metronome';
@@ -561,7 +756,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
     clearTimeout(lookaheadTimer);
     cancelAnimationFrame(rafId);
     scheduledUIs.length = 0;
-    clearHighlights();
+    clearHighlights(true);
 
     const playBtn = document.getElementById('playBtn');
     playBtn.innerHTML = '&#9654; Start Metronome';
@@ -569,10 +764,10 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
     playBtn.classList.remove('danger');
     document.getElementById('statusText').textContent = 'Stopped';
     document.getElementById('liveCount').innerHTML = '&mdash;';
-    document.getElementById('liveInfo').innerHTML = 'Press <b>Start Metronome</b> to walk up and down the selected scale.';
+    document.getElementById('liveInfo').innerHTML = 'Press <b>Start Metronome</b> to walk up and down the 7-string neck.';
   }
 
-  // ===== Render Functions =====
+  // ===== Render Controls & Drills =====
   function populateSelects() {
     const rootSel = document.getElementById('rootSelect');
     NOTES.forEach((n, i) => {
@@ -593,18 +788,6 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
     });
   }
 
-  function renderScaleStrip() {
-    const strip = document.getElementById('scaleStrip');
-    strip.innerHTML = '<span style="font-size:11px;color:var(--dim);margin-right:4px">Scale walk:</span>';
-    scaleWalk.forEach((n, idx) => {
-      const span = document.createElement('span');
-      span.className = 'note-pill';
-      span.id = `pill-${idx}`;
-      span.textContent = n.name;
-      strip.appendChild(span);
-    });
-  }
-
   function renderDrillTabs() {
     const wrap = document.getElementById('drillTabs');
     wrap.innerHTML = '';
@@ -618,7 +801,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
         document.getElementById('cycleCount').textContent = '0';
         const wasPlaying = state.isPlaying;
         if (wasPlaying) stopMetronome();
-        rebuildData();
+        rebuildTimeline();
         renderDrillTabs();
         renderMeasures();
         if (wasPlaying) startMetronome();
@@ -654,7 +837,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
           const cell = document.createElement('div');
           cell.className = 'sub-cell';
           cell.id = `cell-${mi}-${bi}-${si}`;
-          cell.innerHTML = `<span class="count">${ev.countLabel}</span><span class="note">${ev.noteName}</span>`;
+          cell.innerHTML = `<span class="count">${ev.countLabel}</span>`;
           subsWrap.appendChild(cell);
         }
         beatEl.appendChild(subsWrap);
@@ -676,16 +859,15 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
   function handleScaleChange() {
     state.rootIndex = parseInt(document.getElementById('rootSelect').value, 10);
     state.scaleKey = document.getElementById('scaleSelect').value;
-    state.rangeMode = document.getElementById('octavesSelect').value;
-    rebuildData();
-    renderScaleStrip();
-    renderMeasures();
-    clearHighlights();
+    noteStepIdx = 0;
+    buildNeckAndWalk(state.rootIndex, state.scaleKey);
+    renderFretboard();
+    if (state.isPlaying) setNeckDimmed(true);
+    clearHighlights(!state.isPlaying);
   }
 
   document.getElementById('rootSelect').addEventListener('change', handleScaleChange);
   document.getElementById('scaleSelect').addEventListener('change', handleScaleChange);
-  document.getElementById('octavesSelect').addEventListener('change', handleScaleChange);
 
   document.getElementById('bpmSlider').addEventListener('input', e => setBpm(e.target.value));
   document.getElementById('bpmDown5').addEventListener('click', () => setBpm(state.bpm - 5));
@@ -715,15 +897,17 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
 
   document.getElementById('resetBtn').addEventListener('click', () => {
     currentEventIdx = 0;
+    noteStepIdx = 0;
     state.cycle = 0;
     document.getElementById('cycleCount').textContent = '0';
-    clearHighlights();
+    clearHighlights(!state.isPlaying);
   });
 
   // ===== Init =====
   populateSelects();
-  rebuildData();
-  renderScaleStrip();
+  buildNeckAndWalk(state.rootIndex, state.scaleKey);
+  renderFretboard();
+  rebuildTimeline();
   renderDrillTabs();
   renderMeasures();
 })();
