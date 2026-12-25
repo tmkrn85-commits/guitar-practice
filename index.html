@@ -395,7 +395,8 @@ function fretboard(dot){
     for(let f=0;f<=FRETS;f++){
       const d=dot(i,f); if(!d) continue;
       const x=f?left+(f-.5)*fw:left-20;
-      g+='<circle cx="'+x+'" cy="'+y+'" r="12" fill="'+(d.root?"#e0a458":"#2a251f")+'" stroke="'+(d.root?"#e0a458":"#8a7d6d")+'"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" font-size="11" font-weight="600" fill="'+(d.root?"#241a0c":"#f3ede4")+'">'+d.label+'</text>';
+      const fill=d.root?"#e0a458":d.hit?"#f3ede4":"#2a251f", edge=d.root?"#e0a458":d.hit?"#f3ede4":"#8a7d6d";
+      g+='<g opacity="'+(d.dim?.38:1)+'"><circle cx="'+x+'" cy="'+y+'" r="'+(d.dim?10:12)+'" fill="'+fill+'" stroke="'+edge+'"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" font-size="'+(d.dim?10:11)+'" font-weight="600" fill="'+(d.root||d.hit?"#241a0c":"#f3ede4")+'">'+d.label+'</text></g>';
     }
   });
   return '<div class="neck"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Seven-string fretboard">'+g+'</svg></div>';
@@ -440,6 +441,7 @@ function voicing(tones,set,inv){
 }
 function triadBox(){
   const tr=session.triad,deg=playing===null?tr.deg:PROG[playing%4],c=chord(deg,tr.quality),v=voicing(c.tones,+tr.set,+tr.inv);
+  const scale=scaleNotes(session.scale.key,session.scale.name);
   const degrees=[0,1,2,3,4,5,6].map(d=>[d,(d+1)+" · "+chord(d,"scale").title]);
   const apply=session.apply;
   return '<div class="scalebox"><div class="scalectl">'
@@ -449,7 +451,12 @@ function triadBox(){
     +sel("Inversion","inv",[[0,"Root position"],[1,"1st"],[2,"2nd"]],tr.inv)
     +'<button class="btn small" data-play>'+(playing===null?"Play 1-4-5-1":"Stop 1-4-5-1")+'</button></div>'
     +'<p class="scalenotes"><b>'+esc(c.title)+':</b> '+c.tones.map(t=>t.name).join("  ")+'</p>'
-    +fretboard((i,f)=>v.find(d=>d.s===i&&d.fret===f))
+    +fretboard((i,f)=>{
+      const hit=v.find(d=>d.s===i&&d.fret===f);
+      if(hit) return Object.assign({hit:true},hit);
+      const n=scale.find(x=>x.pc===(OPEN[i]+f)%12);
+      return n&&{dim:true,label:n.name};
+    })
     +(apply?'<p class="detail"><b>Apply it:</b> '+esc(apply.task)+(apply.detail?". "+esc(apply.detail):"")+' <button class="btn small" data-done="'+esc(apply.task)+'" data-tab="Chords">Mark done</button></p>':"")
     +'</div>';
 }
