@@ -163,7 +163,12 @@ header.top{
       <h1>Guitar Practice</h1>
       <p id="dateLine">Loading</p>
     </div>
-    <a class="btn" href="autumn-leaves.html" style="text-decoration:none;color:inherit">Autumn Leaves</a>
+  <select class="btn" aria-label="Choose song"
+  onchange="if(this.value) location.href=this.value">
+  <option value="">Choose a song</option>
+  <option value="autumn-leaves.html">Autumn Leaves</option>
+  <option value="embody-invisible.html">Embody the Invisible</option>
+</select>
     <button class="btn primary" id="shuffleBtn">Shuffle session</button>
   </div>
 </header>
