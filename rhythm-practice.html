@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rhythm & Subdivision Practice</title>
+<style>
+:root{
+  --bg:#151311; --bg2:#1d1a17; --card:#221e1a; --card2:#2a251f;
+  --line:#3a332b; --text:#f3ede4; --muted:#b3a696; --dim:#8a7d6d;
+  --amber:#e0a458; --amber2:#c8863a; --green:#7fbf8a; --red:#d9736a;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:radial-gradient(1200px 600px at 20% -10%, #2a2218 0%, var(--bg) 60%) fixed;
+  color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.45; -webkit-font-smoothing:antialiased;
+}
+button, select, input{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:880px;margin:0 auto;padding:0 16px 64px}
+header.top{
+  position:sticky;top:0;z-index:20;backdrop-filter:blur(12px);
+  background:rgba(21,19,17,.86);border-bottom:1px solid var(--line);
+}
+.topinner{max-width:880px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.brand{flex:1;min-width:180px}
+.brand h1{font-size:19px;margin:0;letter-spacing:.2px;font-weight:650}
+.brand p{margin:1px 0 0;font-size:12px;color:var(--muted)}
+.btn{
+  border:1px solid var(--line);background:var(--card2);border-radius:10px;
+  padding:8px 12px;font-size:13px;transition:background .15s,border-color .15s;
+}
+.btn:hover{background:#332c24;border-color:#4a4136}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:#241a0c;font-weight:650}
+.btn.primary:hover{background:#eab268}
+.btn.danger{background:rgba(217,115,106,.16);border-color:rgba(217,115,106,.45);color:var(--red);font-weight:600}
+.btn.small{padding:5px 9px;font-size:12px;border-radius:8px}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:default}
+a.btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+
+.block{
+  background:linear-gradient(180deg,rgba(42,37,31,.6),rgba(34,30,26,.9));
+  border:1px solid var(--line);border-radius:var(--radius);margin:16px 0;overflow:hidden;
+}
+.block.accent{border-color:rgba(224,164,88,.45)}
+.blockhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(29,26,23,.6);flex-wrap:wrap}
+.blocktitle{display:flex;align-items:baseline;gap:10px}
+.eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--amber);font-weight:650}
+.dur{font-size:12px;color:var(--dim)}
+.body{padding:16px}
+
+.controls-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.ctrl{display:flex;flex-direction:column;gap:5px}
+.ctrl label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.ctrl select, .ctrl input[type="number"]{
+  background:#171411;border:1px solid var(--line);border-radius:9px;padding:8px 10px;color:var(--text);font-size:13px;width:100%;
+}
+.ctrl select:focus, .ctrl input:focus{outline:none;border-color:var(--amber)}
+
+.bpm-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid rgba(58,51,43,.55)}
+.bpm-display{font-variant-numeric:tabular-nums;font-size:26px;font-weight:700;color:var(--amber);min-width:68px}
+.bpm-slider{flex:1;min-width:160px;accent-color:var(--amber)}
+.transport{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+
+.toggles{display:flex;gap:14px;flex-wrap:wrap;margin-left:auto;align-items:center}
+.toggle{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;user-select:none}
+.toggle input{accent-color:var(--amber);cursor:pointer}
+
+.drill-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.drill-tab{
+  background:#1b1815;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:12px;color:var(--muted);
+  transition:all .15s;text-align:left;
+}
+.drill-tab:hover{border-color:#4a4136;color:var(--text)}
+.drill-tab.active{background:rgba(224,164,88,.14);border-color:var(--amber);color:var(--text)}
+.drill-tab b{display:block;font-size:13px;margin-bottom:2px}
+
+.drill-desc{font-size:13px;color:var(--muted);margin:0 0 12px}
+.scale-strip{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 0}
+.note-pill{
+  font-size:11px;padding:3px 8px;border-radius:6px;background:#1b1815;border:1px solid var(--line);color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.note-pill.active{background:var(--amber);border-color:var(--amber);color:#241a0c;font-weight:700}
+
+.measures{display:flex;flex-direction:column;gap:12px;margin-top:14px}
+.measure{
+  background:#171411;border:1px solid var(--line);border-radius:12px;padding:12px;
+}
+.measure-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
+.measure-head b{color:var(--muted)}
+.beats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media (max-width:600px){ .beats-grid{grid-template-columns:repeat(2,1fr)} }
+.beat-box{
+  background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px;min-height:76px;
+  display:flex;flex-direction:column;justify-content:space-between;transition:border-color .1s, background .1s;
+}
+.beat-box.active-beat{border-color:rgba(224,164,88,.7);background:rgba(224,164,88,.06)}
+.beat-label{display:flex;justify-content:space-between;align-items:center;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px}
+.beat-type{color:var(--amber);font-weight:650}
+.sub-cells{display:flex;gap:4px}
+.sub-cell{
+  flex:1;background:#151311;border:1px solid var(--line);border-radius:6px;padding:6px 2px;
+  text-align:center;transition:all .08s;min-width:0;
+}
+.sub-cell .count{display:block;font-size:11px;color:var(--muted);font-weight:600;line-height:1.2}
+.sub-cell .note{display:block;font-size:12px;color:var(--text);font-weight:700;margin-top:3px}
+.sub-cell.active{
+  background:var(--amber);border-color:var(--amber);transform:translateY(-1px);
+  box-shadow:0 0 12px rgba(224,164,88,.35);
+}
+.sub-cell.active .count, .sub-cell.active .note{color:#241a0c}
+
+.count-banner{
+  margin-top:14px;background:#171411;border:1px solid var(--line);border-radius:12px;padding:12px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.count-big{font-size:24px;font-weight:700;color:var(--amber);letter-spacing:.5px;min-width:110px}
+.count-note{font-size:14px;color:var(--muted)}
+.count-note b{color:var(--text)}
+
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);margin:16px 0;padding:0 16px}
+.panel summary{cursor:pointer;padding:14px 0;font-weight:600;font-size:14px;list-style:none;display:flex;justify-content:space-between;align-items:center}
+.panel summary::-webkit-details-marker{display:none}
+.panel summary:after{content:"+";color:var(--amber);font-weight:400}
+.panel[open] summary:after{content:"–"}
+.panelbody{padding:0 0 16px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.panelbody ul{margin:10px 0;padding-left:20px}
+.panelbody li{margin:6px 0}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="topinner">
+    <div class="brand">
+      <h1>Rhythm &amp; Subdivision Practice</h1>
+      <p>Metronome drills wired to your selected scale</p>
+    </div>
+    <a class="btn small ghost" href="index.html">&larr; Back to Practice</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- Scale & Metronome Controls -->
+  <section class="block accent">
+    <div class="blockhead">
+      <div class="blocktitle">
+        <span class="eyebrow">Scale &amp; Metronome</span>
+        <span class="dur" id="statusText">Stopped</span>
+      </div>
+      <div class="toggles">
+        <label class="toggle"><input type="checkbox" id="clickEnabled" checked> Metronome click</label>
+        <label class="toggle"><input type="checkbox" id="guideEnabled" checked> Guide tone</label>
+        <label class="toggle"><input type="checkbox" id="countInEnabled"> 1-bar count-in</label>
+      </div>
+    </div>
+    <div class="body">
+      <div class="controls-grid">
+        <div class="ctrl">
+          <label for="rootSelect">Root Note</label>
+          <select id="rootSelect"></select>
+        </div>
+        <div class="ctrl">
+          <label for="scaleSelect">Scale</label>
+          <select id="scaleSelect"></select>
+        </div>
+        <div class="ctrl">
+          <label for="octavesSelect">Range</label>
+          <select id="octavesSelect">
+            <option value="1">1 Octave (up &amp; down)</option>
+            <option value="2">2 Octaves (up &amp; down)</option>
+            <option value="single">Single Note (Root only)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="scale-strip" id="scaleStrip"></div>
+
+      <div class="bpm-row">
+        <span class="bpm-display"><span id="bpmValue">70</span> <span style="font-size:12px;color:var(--muted);font-weight:500">BPM</span></span>
+        <input class="bpm-slider" type="range" id="bpmSlider" min="40" max="160" value="70">
+        <button class="btn small" id="bpmDown5">&minus;5</button>
+        <button class="btn small" id="bpmUp5">+5</button>
+        <button class="btn small ghost" id="tapBtn">Tap</button>
+      </div>
+
+      <div class="transport">
+        <button class="btn primary" id="playBtn">&#9654; Start Metronome</button>
+        <button class="btn" id="resetBtn">Reset Bar</button>
+        <span class="dur" style="margin-left:auto">Cycle: <b id="cycleCount">0</b></span>
+      </div>
+
+      <div class="count-banner">
+        <div>
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--dim)">Current Count</div>
+          <div class="count-big" id="liveCount">&mdash;</div>
+        </div>
+        <div class="count-note" id="liveInfo">Press <b>Start Metronome</b> to walk up and down the selected scale.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Rhythm Drills -->
+  <section class="block">
+    <div class="blockhead">
+      <div class="blocktitle">
+        <span class="eyebrow">Subdivision Drills</span>
+        <span class="dur" id="drillBadge">5 Exercises</span>
+      </div>
+    </div>
+    <div class="body">
+      <div class="drill-tabs" id="drillTabs"></div>
+      <p class="drill-desc" id="drillDesc"></p>
+      <div class="measures" id="measuresContainer"></div>
+    </div>
+  </section>
+
+  <!-- Practice Tips from the Transcript -->
+  <details class="panel">
+    <summary>How to use these drills (Adhesion Method)</summary>
+    <div class="panelbody">
+      <ul>
+        <li><b>Find your sweet spot:</b> Start at a slow tempo (40–70 BPM) where you can consistently adhere to the click instead of fighting it.</li>
+        <li><b>Push and pull back:</b> Once a drill feels locked in, bump the BPM up by 5 until you start falling off the beat. Drop back slightly, rebuild accuracy, then push forward again.</li>
+        <li><b>Count out loud:</b> Say <i>1 2 3 4</i> (quarters), <i>1 &amp; 2 &amp;</i> (eighths), <i>tri-p-let</i> (triplets), and <i>1 e &amp; a</i> (sixteenths) to internalize each subdivision.</li>
+        <li><b>Accuracy over speed:</b> The goal is hearing and feeling the density shift between beats, not playing as fast as possible.</li>
+      </ul>
+    </div>
+  </details>
+
+</div>
+
+<script>
+(() => {
+  // ===== Music Theory & Scales =====
+  const NOTES = ['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+  const SCALES = {
+    major:       { label: 'Major (Ionian)',       intervals: [0,2,4,5,7,9,11] },
+    minor:       { label: 'Natural Minor',        intervals: [0,2,3,5,7,8,10] },
+    pent_maj:    { label: 'Major Pentatonic',     intervals: [0,2,4,7,9] },
+    pent_min:    { label: 'Minor Pentatonic',     intervals: [0,3,5,7,10] },
+    dorian:      { label: 'Dorian',               intervals: [0,2,3,5,7,9,10] },
+    mixolydian:  { label: 'Mixolydian',           intervals: [0,2,4,5,7,9,10] },
+    blues:       { label: 'Blues',                intervals: [0,3,5,6,7,10] },
+    harm_min:    { label: 'Harmonic Minor',       intervals: [0,2,3,5,7,8,11] }
+  };
+
+  // Frequency helper (MIDI 48 = C3, guitar-friendly register)
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+  function rootToBaseMidi(rootIndex) {
+    // Place root between E2 (40) and Eb3 (51) so 1-2 octaves sit comfortably
+    return 48 + rootIndex; // C3..B3
+  }
+
+  function buildScaleWalk(rootIndex, scaleKey, rangeMode) {
+    const intervals = SCALES[scaleKey].intervals;
+    const baseMidi = rootToBaseMidi(rootIndex);
+    if (rangeMode === 'single') {
+      return [{ name: NOTES[rootIndex], midi: baseMidi, degree: 0 }];
+    }
+    const octaves = rangeMode === '2' ? 2 : 1;
+    const up = [];
+    for (let o = 0; o < octaves; o++) {
+      for (let i = 0; i < intervals.length; i++) {
+        const midi = baseMidi + o * 12 + intervals[i];
+        up.push({ name: NOTES[(rootIndex + intervals[i]) % 12], midi, degree: i });
+      }
+    }
+    // Top root
+    const topMidi = baseMidi + octaves * 12;
+    up.push({ name: NOTES[rootIndex], midi: topMidi, degree: 0 });
+    // Walk back down (skip repeating top and bottom roots so loop flows smoothly)
+    const down = up.slice(1, -1).reverse();
+    return up.concat(down);
+  }
+
+  // ===== Drills from Transcript =====
+  // Each beat specifies how many subdivisions (1=quarter, 2=eighth, 3=triplet, 4=sixteenth)
+  const SUB_LABELS = {
+    1: b => [`${b}`],
+    2: b => [`${b}`, '&'],
+    3: b => ['tri', 'p', 'let'],
+    4: b => [`${b}`, 'e', '&', 'a']
+  };
+  const SUB_NAMES = { 1: '1/4', 2: '8th', 3: 'Trip', 4: '16th' };
+
+  const DRILLS = [
+    {
+      id: 'intro',
+      title: '1. Subdivision Ladder',
+      sub: '4 bars: 1/4 → 8th → Trip → 16th',
+      desc: 'Progresses through each subdivision one bar at a time so you can hear and feel the note density double, triple, and quadruple per beat.',
+      recommendedBpm: 60,
+      measures: [
+        { label: 'Bar 1 · Quarter Notes (1 note/beat)', beats: [1,1,1,1] },
+        { label: 'Bar 2 · Eighth Notes (2 notes/beat)', beats: [2,2,2,2] },
+        { label: 'Bar 3 · Triplets (3 notes/beat)',     beats: [3,3,3,3] },
+        { label: 'Bar 4 · Sixteenth Notes (4 notes/beat)', beats: [4,4,4,4] }
+      ]
+    },
+    {
+      id: 'q_e',
+      title: '2. Quarter + Eighth',
+      sub: '3 bars: two 1/4 + one 8th',
+      desc: 'Two steady bars of quarter notes followed by one bar of eighth notes. Focus on switching cleanly between 1 and 2 notes per beat when the bar repeats.',
+      recommendedBpm: 70,
+      measures: [
+        { label: 'Bar 1 · Quarter Notes', beats: [1,1,1,1] },
+        { label: 'Bar 2 · Quarter Notes', beats: [1,1,1,1] },
+        { label: 'Bar 3 · Eighth Notes',  beats: [2,2,2,2] }
+      ]
+    },
+    {
+      id: 'e_t',
+      title: '3. Eighth + Triplet',
+      sub: '2 bars: 8th → Triplets',
+      desc: 'Alternates between eighth notes and triplets to train your ear and picking hand to feel the shift from 2 notes per beat to 3 notes per beat.',
+      recommendedBpm: 65,
+      measures: [
+        { label: 'Bar 1 · Eighth Notes', beats: [2,2,2,2] },
+        { label: 'Bar 2 · Triplets',     beats: [3,3,3,3] }
+      ]
+    },
+    {
+      id: 'e_s',
+      title: '4. Eighth + Sixteenth',
+      sub: '2 bars: 8th → 16th',
+      desc: 'Alternates between eighth notes and sixteenth notes. Because 16ths are twice as fast as 8ths, keep your tempo relaxed and lock into the click.',
+      recommendedBpm: 55,
+      measures: [
+        { label: 'Bar 1 · Eighth Notes',    beats: [2,2,2,2] },
+        { label: 'Bar 2 · Sixteenth Notes', beats: [4,4,4,4] }
+      ]
+    },
+    {
+      id: 'mixed',
+      title: '5. Mixed Finale',
+      sub: '4 bars: all subdivisions',
+      desc: 'Combines quarters, eighths, triplets, and sixteenths inside 4-bar phrases. Try counting out loud once you can play it accurately.',
+      recommendedBpm: 55,
+      measures: [
+        { label: 'Bar 1 · Quarters & Eighths',      beats: [1,1,2,2] },
+        { label: 'Bar 2 · 1/4, 8ths & Triplets',    beats: [1,2,3,3] },
+        { label: 'Bar 3 · Quarters & Eighths',      beats: [1,1,2,2] },
+        { label: 'Bar 4 · 1/4, 8ths & Sixteenths',  beats: [1,2,4,4] }
+      ]
+    }
+  ];
+
+  // ===== State =====
+  let state = {
+    rootIndex: 7, // G major default to match transcript
+    scaleKey: 'major',
+    rangeMode: '1',
+    bpm: 70,
+    drillId: 'intro',
+    isPlaying: false,
+    cycle: 0,
+    clickEnabled: true,
+    guideEnabled: true,
+    countInEnabled: false
+  };
+
+  let scaleWalk = [];
+  let timeline = []; // flattened array of events for current drill
+
+  function getCurrentDrill() {
+    return DRILLS.find(d => d.id === state.drillId) || DRILLS[0];
+  }
+
+  function rebuildData() {
+    scaleWalk = buildScaleWalk(state.rootIndex, state.scaleKey, state.rangeMode);
+    const drill = getCurrentDrill();
+    timeline = [];
+    let noteCursor = 0;
+    drill.measures.forEach((m, mi) => {
+      m.beats.forEach((subCount, bi) => {
+        const beatNum = bi + 1;
+        const labels = SUB_LABELS[subCount](beatNum);
+        for (let si = 0; si < subCount; si++) {
+          const noteObj = scaleWalk[noteCursor % scaleWalk.length];
+          timeline.push({
+            measureIndex: mi,
+            beatIndex: bi,
+            beatNum,
+            subIndex: si,
+            subCount,
+            countLabel: labels[si],
+            noteName: noteObj.name,
+            midi: noteObj.midi,
+            walkIndex: noteCursor % scaleWalk.length,
+            isDownbeat: bi === 0 && si === 0,
+            isBeatStart: si === 0
+          });
+          noteCursor++;
+        }
+      });
+    });
+  }
+
+  // ===== Web Audio Engine (Lookahead Scheduler) =====
+  let audioCtx = null;
+  let lookaheadTimer = null;
+  let nextEventTime = 0;
+  let currentEventIdx = 0;
+  let countInRemaining = 0;
+  const scheduledUIs = [];
+  const SCHEDULE_AHEAD = 0.12;
+  const LOOKAHEAD_MS = 25;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playClick(time, isDownbeat) {
+    if (!state.clickEnabled) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(isDownbeat ? 1100 : 780, time);
+    gain.gain.setValueAtTime(isDownbeat ? 0.28 : 0.18, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.045);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(time);
+    osc.stop(time + 0.05);
+  }
+
+  function playGuideTone(time, midi, durationSec, isAccent) {
+    if (!state.guideEnabled) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(midiToFreq(midi), time);
+    const peak = isAccent ? 0.16 : 0.10;
+    gain.gain.setValueAtTime(0.001, time);
+    gain.gain.linearRampToValueAtTime(peak, time + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + Math.min(durationSec * 0.85, 0.35));
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(time);
+    osc.stop(time + Math.min(durationSec * 0.9, 0.38));
+  }
+
+  function scheduler() {
+    if (!state.isPlaying) return;
+    const beatDur = 60 / state.bpm;
+    while (nextEventTime < audioCtx.currentTime + SCHEDULE_AHEAD) {
+      if (countInRemaining > 0) {
+        const beatNum = 5 - countInRemaining;
+        playClick(nextEventTime, beatNum === 1);
+        scheduledUIs.push({
+          time: nextEventTime,
+          type: 'countin',
+          label: `In: ${beatNum}`
+        });
+        nextEventTime += beatDur;
+        countInRemaining--;
+        continue;
+      }
+
+      const ev = timeline[currentEventIdx];
+      const stepDur = beatDur / ev.subCount;
+
+      if (ev.isBeatStart) playClick(nextEventTime, ev.isDownbeat);
+      playGuideTone(nextEventTime, ev.midi, stepDur, ev.isDownbeat);
+
+      scheduledUIs.push({
+        time: nextEventTime,
+        type: 'note',
+        ev,
+        isCycleEnd: currentEventIdx === timeline.length - 1
+      });
+
+      nextEventTime += stepDur;
+      currentEventIdx++;
+      if (currentEventIdx >= timeline.length) {
+        currentEventIdx = 0;
+      }
+    }
+    lookaheadTimer = setTimeout(scheduler, LOOKAHEAD_MS);
+  }
+
+  let rafId = null;
+  let lastActiveCell = null;
+  let lastActiveBeat = null;
+  let lastActivePill = null;
+
+  function drawUI() {
+    if (!state.isPlaying) return;
+    const now = audioCtx.currentTime;
+    while (scheduledUIs.length && scheduledUIs[0].time <= now) {
+      const item = scheduledUIs.shift();
+      if (item.type === 'countin') {
+        document.getElementById('liveCount').textContent = item.label;
+        document.getElementById('liveInfo').innerHTML = 'Count-in&hellip; get ready!';
+      } else {
+        const ev = item.ev;
+        document.getElementById('liveCount').textContent = ev.countLabel;
+        document.getElementById('liveInfo').innerHTML =
+          `Bar <b>${ev.measureIndex + 1}</b> &middot; Beat <b>${ev.beatNum}</b> &middot; Note <b>${ev.noteName}</b>`;
+
+        if (lastActiveCell) lastActiveCell.classList.remove('active');
+        if (lastActiveBeat) lastActiveBeat.classList.remove('active-beat');
+        if (lastActivePill) lastActivePill.classList.remove('active');
+
+        const cell = document.getElementById(`cell-${ev.measureIndex}-${ev.beatIndex}-${ev.subIndex}`);
+        const beat = document.getElementById(`beat-${ev.measureIndex}-${ev.beatIndex}`);
+        const pill = document.getElementById(`pill-${ev.walkIndex}`);
+
+        if (cell) { cell.classList.add('active'); lastActiveCell = cell; }
+        if (beat) { beat.classList.add('active-beat'); lastActiveBeat = beat; }
+        if (pill) { pill.classList.add('active'); lastActivePill = pill; }
+
+        if (item.isCycleEnd) {
+          state.cycle++;
+          document.getElementById('cycleCount').textContent = state.cycle;
+        }
+      }
+    }
+    rafId = requestAnimationFrame(drawUI);
+  }
+
+  function clearHighlights() {
+    if (lastActiveCell) lastActiveCell.classList.remove('active');
+    if (lastActiveBeat) lastActiveBeat.classList.remove('active-beat');
+    if (lastActivePill) lastActivePill.classList.remove('active');
+    lastActiveCell = lastActiveBeat = lastActivePill = null;
+  }
+
+  function startMetronome() {
+    ensureAudio();
+    state.isPlaying = true;
+    currentEventIdx = 0;
+    scheduledUIs.length = 0;
+    countInRemaining = state.countInEnabled ? 4 : 0;
+    nextEventTime = audioCtx.currentTime + 0.06;
+
+    const playBtn = document.getElementById('playBtn');
+    playBtn.textContent = '■ Stop Metronome';
+    playBtn.classList.remove('primary');
+    playBtn.classList.add('danger');
+    document.getElementById('statusText').textContent = 'Playing';
+    scheduler();
+    drawUI();
+  }
+
+  function stopMetronome() {
+    state.isPlaying = false;
+    clearTimeout(lookaheadTimer);
+    cancelAnimationFrame(rafId);
+    scheduledUIs.length = 0;
+    clearHighlights();
+
+    const playBtn = document.getElementById('playBtn');
+    playBtn.innerHTML = '&#9654; Start Metronome';
+    playBtn.classList.add('primary');
+    playBtn.classList.remove('danger');
+    document.getElementById('statusText').textContent = 'Stopped';
+    document.getElementById('liveCount').innerHTML = '&mdash;';
+    document.getElementById('liveInfo').innerHTML = 'Press <b>Start Metronome</b> to walk up and down the selected scale.';
+  }
+
+  // ===== Render Functions =====
+  function populateSelects() {
+    const rootSel = document.getElementById('rootSelect');
+    NOTES.forEach((n, i) => {
+      const opt = document.createElement('option');
+      opt.value = i;
+      opt.textContent = n;
+      if (i === state.rootIndex) opt.selected = true;
+      rootSel.appendChild(opt);
+    });
+
+    const scaleSel = document.getElementById('scaleSelect');
+    Object.entries(SCALES).forEach(([k, v]) => {
+      const opt = document.createElement('option');
+      opt.value = k;
+      opt.textContent = v.label;
+      if (k === state.scaleKey) opt.selected = true;
+      scaleSel.appendChild(opt);
+    });
+  }
+
+  function renderScaleStrip() {
+    const strip = document.getElementById('scaleStrip');
+    strip.innerHTML = '<span style="font-size:11px;color:var(--dim);margin-right:4px">Scale walk:</span>';
+    scaleWalk.forEach((n, idx) => {
+      const span = document.createElement('span');
+      span.className = 'note-pill';
+      span.id = `pill-${idx}`;
+      span.textContent = n.name;
+      strip.appendChild(span);
+    });
+  }
+
+  function renderDrillTabs() {
+    const wrap = document.getElementById('drillTabs');
+    wrap.innerHTML = '';
+    DRILLS.forEach(d => {
+      const btn = document.createElement('button');
+      btn.className = 'drill-tab' + (d.id === state.drillId ? ' active' : '');
+      btn.innerHTML = `<b>${d.title}</b><span>${d.sub}</span>`;
+      btn.addEventListener('click', () => {
+        state.drillId = d.id;
+        state.cycle = 0;
+        document.getElementById('cycleCount').textContent = '0';
+        const wasPlaying = state.isPlaying;
+        if (wasPlaying) stopMetronome();
+        rebuildData();
+        renderDrillTabs();
+        renderMeasures();
+        if (wasPlaying) startMetronome();
+      });
+      wrap.appendChild(btn);
+    });
+  }
+
+  function renderMeasures() {
+    const drill = getCurrentDrill();
+    document.getElementById('drillDesc').textContent = drill.desc;
+    const container = document.getElementById('measuresContainer');
+    container.innerHTML = '';
+
+    let eventCursor = 0;
+    drill.measures.forEach((m, mi) => {
+      const mEl = document.createElement('div');
+      mEl.className = 'measure';
+      mEl.innerHTML = `<div class="measure-head"><b>${m.label}</b><span>4/4</span></div>`;
+      const grid = document.createElement('div');
+      grid.className = 'beats-grid';
+
+      m.beats.forEach((subCount, bi) => {
+        const beatEl = document.createElement('div');
+        beatEl.className = 'beat-box';
+        beatEl.id = `beat-${mi}-${bi}`;
+        beatEl.innerHTML = `<div class="beat-label"><span>Beat ${bi + 1}</span><span class="beat-type">${SUB_NAMES[subCount]}</span></div>`;
+
+        const subsWrap = document.createElement('div');
+        subsWrap.className = 'sub-cells';
+        for (let si = 0; si < subCount; si++) {
+          const ev = timeline[eventCursor++];
+          const cell = document.createElement('div');
+          cell.className = 'sub-cell';
+          cell.id = `cell-${mi}-${bi}-${si}`;
+          cell.innerHTML = `<span class="count">${ev.countLabel}</span><span class="note">${ev.noteName}</span>`;
+          subsWrap.appendChild(cell);
+        }
+        beatEl.appendChild(subsWrap);
+        grid.appendChild(beatEl);
+      });
+
+      mEl.appendChild(grid);
+      container.appendChild(mEl);
+    });
+  }
+
+  function setBpm(val) {
+    state.bpm = Math.max(40, Math.min(160, Math.round(val)));
+    document.getElementById('bpmValue').textContent = state.bpm;
+    document.getElementById('bpmSlider').value = state.bpm;
+  }
+
+  // ===== Event Wiring =====
+  function handleScaleChange() {
+    state.rootIndex = parseInt(document.getElementById('rootSelect').value, 10);
+    state.scaleKey = document.getElementById('scaleSelect').value;
+    state.rangeMode = document.getElementById('octavesSelect').value;
+    rebuildData();
+    renderScaleStrip();
+    renderMeasures();
+    clearHighlights();
+  }
+
+  document.getElementById('rootSelect').addEventListener('change', handleScaleChange);
+  document.getElementById('scaleSelect').addEventListener('change', handleScaleChange);
+  document.getElementById('octavesSelect').addEventListener('change', handleScaleChange);
+
+  document.getElementById('bpmSlider').addEventListener('input', e => setBpm(e.target.value));
+  document.getElementById('bpmDown5').addEventListener('click', () => setBpm(state.bpm - 5));
+  document.getElementById('bpmUp5').addEventListener('click', () => setBpm(state.bpm + 5));
+
+  let tapTimes = [];
+  document.getElementById('tapBtn').addEventListener('click', () => {
+    const now = performance.now();
+    if (tapTimes.length && now - tapTimes[tapTimes.length - 1] > 2000) tapTimes = [];
+    tapTimes.push(now);
+    if (tapTimes.length > 4) tapTimes.shift();
+    if (tapTimes.length >= 2) {
+      let sum = 0;
+      for (let i = 1; i < tapTimes.length; i++) sum += tapTimes[i] - tapTimes[i - 1];
+      setBpm(60000 / (sum / (tapTimes.length - 1)));
+    }
+  });
+
+  document.getElementById('clickEnabled').addEventListener('change', e => state.clickEnabled = e.target.checked);
+  document.getElementById('guideEnabled').addEventListener('change', e => state.guideEnabled = e.target.checked);
+  document.getElementById('countInEnabled').addEventListener('change', e => state.countInEnabled = e.target.checked);
+
+  document.getElementById('playBtn').addEventListener('click', () => {
+    if (state.isPlaying) stopMetronome();
+    else startMetronome();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => {
+    currentEventIdx = 0;
+    state.cycle = 0;
+    document.getElementById('cycleCount').textContent = '0';
+    clearHighlights();
+  });
+
+  // ===== Init =====
+  populateSelects();
+  rebuildData();
+  renderScaleStrip();
+  renderDrillTabs();
+  renderMeasures();
+})();
+</script>
+</body>
+</html>
