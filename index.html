@@ -335,6 +335,7 @@ function buildBlock(block){
   return out;
 }
 function createSession(){
+  stopMetro();
   const s = {date: todayISO(), created: Date.now(), blocks:{}, timers:{}};
   BLOCKS.forEach(b=>{ s.blocks[b.id] = buildBlock(b); });
   session = s;
@@ -345,7 +346,7 @@ function createSession(){
   store.set("gp_session_v1", session);
   history.unshift({
     date: s.date, created: s.created,
-    items: BLOCKS.flatMap(b=>(s.blocks[b.id]||[]).map(i=>b.label + ": " + i.task)).concat(s.apply?["Chords: "+s.apply.task]:[], ["Technique: "+(s.tech.split("|")[1]||"Combine them")])
+    items: BLOCKS.flatMap(b=>(s.blocks[b.id]||[]).map(i=>b.label + ": " + i.task)).concat(s.apply?["Chords: "+s.apply.task]:[], ["Technique: "+(s.tech.startsWith("ex|")?EXERCISES[s.tech.slice(3)].name:s.tech.split("|")[1]||"Combine them")])
   });
   history = history.slice(0,60);
   store.set("gp_history_v1", history);
@@ -470,15 +471,86 @@ function triadBox(){
 }
 function techList(){ return ["Picking","Rhythm"].flatMap(t=>(DATA[t]||[]).map(i=>({tab:t,task:i.task,detail:i.detail||"",status:statusOf(t,i)}))); }
 function randomTech(){
+  if(Math.random()<.5) return "ex|"+rand(5);
   const tab=pick(["Picking","Rhythm"]),it=weightedPick(tab,[]);
   return it?tab+"|"+it.task:"blend";
+}
+// Picking speed exercises (Ben Eller), adapted to three scale notes per string. Strings: 6 = low B, 0 = high E.
+const EXERCISES=[
+  {name:"The Classic",sub:4,text:"Three scale notes on every string. Go up, move one scale note up the neck, come down, then repeat. Alternate pick, land the accented note on the click, and also practise it starting on an upstroke."},
+  {name:"Triplet Surprise",sub:3,text:"Walk up one string, then walk down the next string from one scale note higher. Feel it in triplets and pick the note on the click harder than the rest."},
+  {name:"The Flipper",sub:4,text:"Work in string pairs, putting every other note on the neighbouring string, then turn the pattern inside out. This trains inside and outside string changes."},
+  {name:"The Tomo",sub:4,text:"Walk up and retreat on each string (1-2-1, 1-2-3-2-1, 2-3), then move on. Keep the pick strokes small and even."},
+  {name:"The Punisher",sub:4,text:"On each string pair, move one finger at a time across to the other string until all three have crossed. Take it slowly."}
+];
+function grid(start){
+  const notes=scaleNotes(session.scale.key,session.scale.name),pcs=notes.map(n=>n.pc);
+  let m=OPEN_MIDI[6]+1;
+  while(!pcs.includes(m%12)) m++;
+  for(let k=0;k<start;k++){ m++; while(!pcs.includes(m%12)) m++; }
+  const g=[];
+  for(let s=6;s>=0;s--){
+    g[s]=[];
+    while(g[s].length<3){ if(pcs.includes(m%12)) g[s].push({s,fret:m-OPEN_MIDI[s],pos:start}); m++; }
+  }
+  return g;
+}
+function exerciseSteps(n){
+  const out=[], up=[6,5,4,3,2,1,0], down=[0,1,2,3,4,5,6];
+  const add=(g,list)=>list.forEach(x=>out.push(g[x[0]][x[1]]));
+  if(n===0) [0,1,2,3].forEach(p=>{ const g=grid(p); (p%2?down:up).forEach(s=>add(g,(p%2?[2,1,0]:[0,1,2]).map(f=>[s,f]))); });
+  if(n===1) [0,1,2].forEach(p=>{ const a=grid(p),b=grid(p+1); (p%2?down:up).forEach((s,k)=>add(k%2?b:a,(k%2?[2,1,0]:[0,1,2]).map(f=>[s,f]))); });
+  if(n===2){
+    const g=grid(0);
+    [6,5,4,3,2,1].forEach(l=>{ const h=l-1; add(g,[[l,0],[h,1],[l,2],[h,0],[l,1],[h,2]]); });
+    [0,1,2,3,4,5].forEach(h=>{ const l=h+1; add(g,[[h,2],[l,1],[h,0],[l,2],[h,1],[l,0]]); });
+  }
+  if(n===3) [0,1].forEach(p=>{ const g=grid(p); (p?down:up).forEach(s=>add(g,(p?[2,1,2,1,0,1,2,1,0]:[0,1,0,1,2,1,0,1,2]).map(f=>[s,f]))); });
+  if(n===4){
+    const g=grid(0);
+    [6,5,4,3,2,1].forEach(l=>{ const h=l-1; for(let c=0;c<=3;c++) add(g,[0,1,2].map(f=>[f<c?h:l,f])); });
+    [0,1,2,3,4,5].forEach(h=>{ const l=h+1; for(let c=0;c<=3;c++) add(g,[2,1,0].map(f=>[f>=3-c?l:h,f])); });
+  }
+  return out;
+}
+function exIndex(){ const m=/^ex\|(\d)$/.exec(session.tech||""); return m?+m[1]:null; }
+function subOf(n){ return session.speed==="sub"?EXERCISES[n].sub:1; }
+function exNeck(n){
+  const steps=exerciseSteps(n), i=(ex||0)%steps.length, cur=steps[i];
+  const here=steps.filter(x=>x.pos===cur.pos);
+  const notes=scaleNotes(session.scale.key,session.scale.name);
+  return fretboard((s,f)=>{
+    const note=notes.find(x=>x.pc===(OPEN[s]+f)%12); if(!note) return;
+    if(cur.s===s&&cur.fret===f) return {root:true,label:note.name};
+    return {dim:!here.some(x=>x.s===s&&x.fret===f),label:note.name};
+  });
+}
+function exStatus(n){
+  const len=exerciseSteps(n).length, i=(ex||0)%len;
+  return "Note "+(i+1)+" of "+len+" · "+(i%2?"↑ upstroke":"↓ downstroke");
+}
+function exBody(n){
+  return '<p class="blendtext">'+EXERCISES[n].text+'</p><div class="scalectl">'
+    +sel("Speed","speed",[["click","One note per click"],["sub",EXERCISES[n].sub+" notes per click"]],session.speed||"click")
+    +'<button class="btn small primary" data-explay>'+(ex===null?"Play exercise":"Stop exercise")+'</button></div>'
+    +'<p class="scalenotes" id="exstatus">'+exStatus(n)+'</p><div id="exneck">'+exNeck(n)+'</div>';
+}
+function drawExercise(){
+  const n=exIndex(), box=document.getElementById("exneck");
+  if(n===null||!box) return;
+  const old=box.querySelector(".neck"), x=old?old.scrollLeft:0;
+  box.innerHTML=exNeck(n); box.querySelector(".neck").scrollLeft=x;
+  document.getElementById("exstatus").textContent=exStatus(n);
 }
 function techBox(){
   const list=techList(), cur=list.find(i=>keyFor(i.tab,i.task)===session.tech);
   let options=["Picking","Rhythm"].map(t=>'<optgroup label="'+t+'">'+opts(list.filter(i=>i.tab===t).map(i=>[keyFor(t,i.task),(i.status==="Done"?"✓ ":"")+i.task]),session.tech)+'</optgroup>').join("");
+  options='<optgroup label="Picking speed exercises">'+opts(EXERCISES.map((e,i)=>["ex|"+i,e.name]),session.tech)+'</optgroup>'+options;
   options+=opts([["blend","Combine them"]],session.tech);
   let body;
-  if(cur){
+  if(exIndex()!==null){
+    body=exBody(exIndex());
+  }else if(cur){
     body='<p class="blendtext">'+esc(cur.detail||"No description in the sheet.")+'</p><button class="btn small" data-done="'+esc(cur.task)+'" data-tab="'+cur.tab+'">Mark done</button> <span class="pill">'+cur.status+'</span>';
   }else{
     const b=BLENDS[session.blend%BLENDS.length];
@@ -566,6 +638,7 @@ async function markDone(tab, task){
   toast(sent ? "Marked done and sent to sheet" : "Marked done on this device");
 }
 function reshuffleBlock(id){
+  if(ex!==null) stopMetro();
   if(id==="tech"){ session.tech=randomTech(); }
   else{
     session.blocks[id]=buildBlock(blockById(id));
@@ -580,7 +653,7 @@ function timerControl(action){
   if(action==="start"){ if(t.start){ t.used=e; t.start=null; } else { if(e>=1800) t.used=0; t.start=Date.now(); } }
   else if(action==="next"){ t.used=Math.min(1800,(Math.floor(e/600)+1)*600); if(t.start) t.start=Date.now(); }
   else { t.used=0; t.start=null; }
-  if(action==="next"){ session.slide=Math.min(2,Math.floor(t.used/600)); saveSession(); renderSession(); return; }
+  if(action==="next"){ if(ex!==null) stopMetro(); session.slide=Math.min(2,Math.floor(t.used/600)); saveSession(); renderSession(); return; }
   saveSession(); tickAll();
 }
 let lastSection=null;
@@ -591,14 +664,14 @@ function tickAll(){
   else if(session.clock.start&&lastSection!==null&&i!==lastSection) toast("Next: "+BLOCKS[i].label);
   const moved=session.clock.start&&lastSection!==null&&i!==lastSection;
   lastSection=i;
-  if(moved){ session.slide=i; saveSession(); renderSession(); return; }
+  if(moved){ if(ex!==null) stopMetro(); session.slide=i; saveSession(); renderSession(); return; }
   document.getElementById("section").textContent=BLOCKS[i].label;
   document.getElementById("clock").textContent=fmt((i+1)*600-e);
   document.querySelector('[data-timer="start"]').textContent=session.clock.start?"Pause":"Start";
   document.querySelector('[data-metro]').textContent=metro?"Stop metronome":"Metronome";
   document.querySelectorAll(".block").forEach(b=>b.classList.toggle("now",b.dataset.block===BLOCKS[i].id));
 }
-let audio=null,metro=null,beat=0,playing=null;
+let audio=null,metro=null,beat=0,playing=null,ex=null;
 function click(accent){
   audio=audio||new (window.AudioContext||window.webkitAudioContext)();
   audio.resume();
@@ -606,14 +679,20 @@ function click(accent){
   o.frequency.value=accent?1500:1000; g.gain.setValueAtTime(.3,now); g.gain.exponentialRampToValueAtTime(.001,now+.05);
   o.connect(g).connect(audio.destination); o.start(now); o.stop(now+.06);
 }
-function stopMetro(){ clearInterval(metro); metro=null; playing=null; }
+function stopMetro(){ clearInterval(metro); metro=null; playing=null; ex=null; }
 function startMetro(){
   clearInterval(metro); beat=0;
+  const n=ex===null?null:exIndex(), sub=n===null?1:subOf(n);
+  if(n!==null) ex=0;
   const step=()=>{
+    if(n!==null){
+      if(beat%sub===0) click((beat/sub)%4===0);
+      ex=beat++; drawExercise(); return;
+    }
     if(playing!==null&&beat&&beat%4===0){ playing++; renderSession(); }
     click(beat%4===0); beat++;
   };
-  metro=setInterval(step,60000/session.bpm); step();
+  metro=setInterval(step,60000/session.bpm/sub); step();
 }
 function parseCSV(text){
   const rows = []; let row = []; let field = ""; let q = false;
@@ -705,7 +784,9 @@ document.addEventListener("change", e=>{
   const f=e.target.dataset.f;
   if(!f) return;
   const v=e.target.value;
-  if(f==="key"||f==="name"||f==="show") session.scale[f]=v;
+  if(ex!==null&&f!=="bpm") stopMetro();
+  if(f==="speed") session.speed=v;
+  else if(f==="key"||f==="name"||f==="show") session.scale[f]=v;
   else if(f==="bpm"){ session.bpm=Math.min(220,Math.max(40,+v||80)); if(metro) startMetro(); }
   else if(f==="tech") session.tech=v;
   else session.triad[f]=f==="quality"?v:+v;
@@ -715,12 +796,13 @@ document.addEventListener("click", e=>{
   const b=e.target.closest("button"); if(!b) return;
   const d=b.dataset;
   if("done" in d) markDone(d.tab,d.done);
-  else if("slide" in d){ session.slide=(slide()+1)%3; saveSession(); renderSession(); document.querySelector("[data-slide]").focus(); }
+  else if("explay" in d){ if(ex===null){ stopMetro(); ex=0; startMetro(); } else stopMetro(); renderSession(); }
+  else if("slide" in d){ if(ex!==null) stopMetro(); session.slide=(slide()+1)%3; saveSession(); renderSession(); document.querySelector("[data-slide]").focus(); }
   else if(d.reshuffle) reshuffleBlock(d.reshuffle);
   else if(d.timer) timerControl(d.timer);
   else if("combo" in d){ session.blend++; saveSession(); renderSession(); }
   else if("metro" in d){ if(metro) stopMetro(); else startMetro(); renderSession(); }
-  else if("play" in d){ if(playing===null){ playing=0; startMetro(); } else stopMetro(); renderSession(); }
+  else if("play" in d){ if(playing===null){ stopMetro(); playing=0; startMetro(); } else stopMetro(); renderSession(); }
 });
 
 if(session && session.v!==2) session=null;
