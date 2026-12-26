@@ -513,6 +513,15 @@ function grid(start){
   while(!pcs.includes(m%12)) m++;
   for(let k=0;k<start;k++){ m++; while(!pcs.includes(m%12)) m++; }
   const g=[];
+  // Pentatonic and blues: three notes per string would run off the neck, so stay in one position
+  if(pcs.length!==7){
+    const base=m-OPEN_MIDI[6];
+    return OPEN_MIDI.map((open,st)=>{
+      const out=[];
+      for(let f=base;out.length<3;f++) if(pcs.includes((open+f)%12)) out.push({s:st,fret:f,pos:start});
+      return out;
+    });
+  }
   for(let s=6;s>=0;s--){
     g[s]=[];
     while(g[s].length<3){ if(pcs.includes(m%12)) g[s].push({s,fret:m-OPEN_MIDI[s],pos:start}); m++; }
@@ -596,17 +605,21 @@ function drill(){ return DRILLS[session.drill||0]; }
 function timeline(){
   return drill().bars.flatMap((bar,m)=>[...bar].flatMap((c,b)=>COUNTS[c](b+1).map((label,i)=>({m,b,i,n:+c,label}))));
 }
-// Every scale pitch from the low B up, then back down
-function walk(){
-  const pcs=scaleNotes(session.scale.key,session.scale.name).map(n=>n.pc),up=[];
-  for(let m=OPEN_MIDI[6];m<=OPEN_MIDI[0]+17;m++) if(pcs.includes(m%12)) up.push(m);
+// One fretboard position per note: the Technique card's exercise, or a plain run up and down the scale
+function rhythmSteps(){
+  const n=exIndex(); if(n!==null) return exerciseSteps(n);
+  const pcs=scaleNotes(session.scale.key,session.scale.name).map(x=>x.pc),up=[];
+  for(let m=OPEN_MIDI[6];m<=OPEN_MIDI[0]+17;m++) if(pcs.includes(m%12)){
+    const st=OPEN_MIDI.findIndex(o=>o<=m); up.push({s:st,fret:m-OPEN_MIDI[st]});
+  }
   return up.concat(up.slice(1,-1).reverse());
 }
+function rhythmPattern(){ const n=exIndex(); return n===null?"scale, up and down":EXERCISES[n].name; }
 function rhythmNeck(){
-  const w=walk(),cur=rh===null?null:w[rh%w.length],notes=scaleNotes(session.scale.key,session.scale.name);
+  const w=rhythmSteps(),cur=rh===null?null:w[rh%w.length],notes=scaleNotes(session.scale.key,session.scale.name);
   return fretboard((s,f)=>{
     const n=notes.find(x=>x.pc===(OPEN[s]+f)%12); if(!n) return;
-    if(OPEN_MIDI[s]+f===cur) return {hit:true,label:n.name};
+    if(cur&&cur.s===s&&cur.fret===f) return {hit:true,label:n.name};
     return {root:n===notes[0],dim:cur!==null,label:n.name};
   });
 }
@@ -621,7 +634,7 @@ function rhythmGrid(){
 }
 function rhythmBox(){
   return '<div class="scalebox"><div class="scalectl">'+'<button class="btn small primary" data-rhplay>'+(rh===null?"Play drill":"Stop drill")+'</button></div>'
-    +'<p class="blendtext">'+drill().text+'</p><div id="rhneck">'+rhythmNeck()+'</div><div class="drills">'
+    +'<p class="blendtext">'+drill().text+'</p><p class="scalenotes">Pattern from Technique: <b>'+esc(rhythmPattern())+'</b></p><div id="rhneck">'+rhythmNeck()+'</div><div class="drills">'
     +DRILLS.map((d,i)=>'<button class="btn" data-drill="'+i+'" aria-pressed="'+(i===(session.drill||0))+'"><b>'+d.name+'</b>'+d.sub+'</button>').join("")+'</div><div id="rhgrid">'+rhythmGrid()+'</div></div>';
 }
 function drawRhythm(){
