@@ -777,7 +777,7 @@ function renderSession(){
   const sc=session.scale;
   area.innerHTML='<div class="bar"><div class="scalectl">'+sel("Key","key",KEYS.map(k=>[k,k]),sc.key)+sel("Scale","name",Object.keys(SCALES).map(k=>[k,k]),sc.name)
     +'<label>BPM<input type="number" data-f="bpm" min="40" max="220" value="'+session.bpm+'"></label><button class="btn small" data-metro></button></div>'
-    +'<div class="scalectl"><span id="section"></span><span class="time" id="clock"></span><button class="btn small primary" data-timer="start"></button><button class="btn small ghost" data-timer="next">Next section</button><button class="btn small ghost" data-timer="reset">Reset</button></div></div>'
+    +'</div>'
     +'<div class="carousel">'+renderBlock(BLOCKS[slide()])+'<button class="arrow" data-slide aria-label="Next: '+BLOCKS[(slide()+1)%BLOCKS.length].label+'" title="Next: '+BLOCKS[(slide()+1)%BLOCKS.length].label+'">&#8250;</button></div>';
   area.querySelectorAll(".neck").forEach((n,i)=>n.scrollLeft=scrolls[i]||0);
   tickAll();
@@ -810,29 +810,9 @@ function reshuffleBlock(id){
   }
   saveSession(); renderSession();
 }
-function elapsed(){ const t=session.clock; return Math.min(totalMins()*60,t.used+(t.start?(Date.now()-t.start)/1000:0)); }
-function timerControl(action){
-  const t=session.clock,e=elapsed();
-  if(action==="start"){ if(t.start){ t.used=e; t.start=null; } else { if(e>=totalMins()*60) t.used=0; t.start=Date.now(); } }
-  else if(action==="next"){ t.used=Math.min(totalMins()*60,(Math.floor(e/600)+1)*600); if(t.start) t.start=Date.now(); }
-  else { t.used=0; t.start=null; }
-  if(action==="next"){ if(ex!==null||rh!==null||cad!==null) stopMetro(); session.slide=Math.min(BLOCKS.length-1,Math.floor(t.used/600)); saveSession(); renderSession(); return; }
-  saveSession(); tickAll();
-}
-let lastSection=null;
 function tickAll(){
-  if(!session||!document.getElementById("clock")) return;
-  const e=elapsed(), i=Math.min(BLOCKS.length-1,Math.floor(e/600));
-  if(e>=totalMins()*60&&session.clock.start){ session.clock={used:totalMins()*60,start:null}; saveSession(); toast("Session complete"); }
-  else if(session.clock.start&&lastSection!==null&&i!==lastSection) toast("Next: "+BLOCKS[i].label);
-  const moved=session.clock.start&&lastSection!==null&&i!==lastSection;
-  lastSection=i;
-  if(moved){ if(ex!==null||rh!==null||cad!==null) stopMetro(); session.slide=i; saveSession(); renderSession(); return; }
-  document.getElementById("section").textContent=BLOCKS[i].label;
-  document.getElementById("clock").textContent=fmt((i+1)*600-e);
-  document.querySelector('[data-timer="start"]').textContent=session.clock.start?"Pause":"Start";
-  document.querySelector('[data-metro]').textContent=metro?"Stop metronome":"Metronome";
-  document.querySelectorAll(".block").forEach(b=>b.classList.toggle("now",b.dataset.block===BLOCKS[i].id));
+  const m=document.querySelector('[data-metro]');
+  if(m) m.textContent=metro?"Stop metronome":"Metronome";
 }
 let audio=null,metro=null,beat=0,playing=null,ex=null,rh=null,cad=null,rhTimers=[];
 function click(accent,at,silent){
@@ -931,6 +911,18 @@ async function syncSheet(manual){
 
 document.getElementById("shuffleBtn").addEventListener("click", startShuffle);
 document.getElementById("refreshBtn").addEventListener("click", ()=>syncSheet(true));
+document.addEventListener("change", e=>{
+  const f=e.target.dataset.f; if(!f||!session) return;
+  const v=e.target.value;
+  if((ex!==null||rh!==null||cad!==null||playing!==null)&&f!=="bpm") stopMetro();
+  if(f==="speed") session.speed=v;
+  else if(f==="key"||f==="name"||f==="show") session.scale[f]=v;
+  else if(f==="bpm"){ session.bpm=Math.min(220,Math.max(40,+v||80)); if(rh!==null) startRhythm(); else if(metro) startMetro(); }
+  else if(f==="tech") session.tech=v;
+  else if(f==="drill") session.drill=+v;
+  else session.triad[f]=f==="quality"?v:+v;
+  saveSession(); renderSession();
+});
 document.addEventListener("click", e=>{
   const b=e.target.closest("button"); if(!b) return;
   const d=b.dataset;
@@ -939,7 +931,6 @@ document.addEventListener("click", e=>{
   else if("rhplay" in d){ if(rh===null) startRhythm(); else stopMetro(); renderSession(); }
   else if("slide" in d){ if(ex!==null||rh!==null||cad!==null) stopMetro(); session.slide=(slide()+1)%BLOCKS.length; saveSession(); renderSession(); document.querySelector("[data-slide]").focus(); }
   else if(d.reshuffle) reshuffleBlock(d.reshuffle);
-  else if(d.timer) timerControl(d.timer);
   else if("combo" in d){ session.blend++; saveSession(); renderSession(); }
   else if("metro" in d){ if(metro) stopMetro(); else startMetro(); renderSession(); }
   else if("newprog" in d){ if(cad!==null) stopMetro(); session.chords=null; saveSession(); renderSession(); }
