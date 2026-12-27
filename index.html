@@ -242,7 +242,6 @@ const OPEN = [4,11,7,2,9,4,11];
 const OPEN_MIDI = [64,59,55,50,45,40,35];
 const SETS = ["G-B-E","D-G-B","A-D-G","E-A-D","Low B-E-A"];
 const QUAL = {major:[0,4,7],minor:[0,3,7],diminished:[0,3,6],augmented:[0,4,8]};
-const PROG = [0,3,4,0];
 const KEYS = ["C","G","D","A","E","B","F#","C#","F","Bb","Eb","Ab"];
 const STRING_SETS = ["D-G-B","G-B-E","A-D-G","E-A-D","Low B-Low E-A"];
 
@@ -452,17 +451,26 @@ function voicing(tones,set,inv){
   const strings=[set+2,set+1,set]; // low to high
   let prev=0;
   const out=strings.map((s,k)=>{
-    const t=tones[(k+inv)%BLOCKS.length], open=OPEN_MIDI[s];
+    const t=tones[(k+inv)%3], open=OPEN_MIDI[s];
     let p=k?prev+1:open;
     while(p%12!==t.pc) p++;
     prev=p;
-    return {s,fret:p-open,label:t.name,root:(k+inv)%4===0};
+    return {s,fret:p-open,label:t.name,root:(k+inv)%3===0};
   });
   while(out.some(d=>d.fret<0)) out.forEach(d=>d.fret+=12);
   return out;
 }
+function triadCadence(){
+  const tr=session.triad;
+  if(!CADENCES[tr.cad]) tr.cad=rand(CADENCES.length);
+  return CADENCES[tr.cad];
+}
+function newTriadCadence(){
+  const old=session.triad.cad;
+  while(session.triad.cad===old) session.triad.cad=rand(CADENCES.length);
+}
 function triadBox(){
-  const tr=session.triad,deg=playing===null?tr.deg:PROG[playing%BLOCKS.length],c=chord(deg,tr.quality),v=voicing(c.tones,+tr.set,+tr.inv);
+  const tr=session.triad,prog=triadCadence(),step=playing===null?null:playing%prog.length,deg=step===null?tr.deg:prog[step]-1,c=chord(deg,tr.quality),v=voicing(c.tones,+tr.set,+tr.inv);
   const scale=scaleNotes(session.scale.key,session.scale.name);
   const degrees=[0,1,2,3,4,5,6].map(d=>[d,(d+1)+" · "+chord(d,"scale").title]);
   const apply=session.apply;
@@ -471,7 +479,8 @@ function triadBox(){
     +sel("Quality","quality",[["scale","From scale"]].concat(Object.keys(QUAL).map(q=>[q,q])),tr.quality)
     +sel("Strings","set",SETS.map((s,i)=>[i,s]),tr.set)
     +sel("Inversion","inv",[[0,"Root position"],[1,"1st"],[2,"2nd"]],tr.inv)
-    +'<button class="btn small" data-play>'+(playing===null?"Play 1-4-5-1":"Stop 1-4-5-1")+'</button></div>'
+    +'<button class="btn small" data-play>'+(playing===null?"Play "+prog.join("-"):"Stop "+prog.join("-"))+'</button><button class="btn small ghost" data-newcad>New cadence</button></div>'
+    +'<p class="scalenotes">Cadence: '+prog.map((d,i)=>{ const name=esc(chord(d-1,tr.quality).title); return i===step?"<b>"+name+"</b>":name; }).join(" → ")+'</p>'
     +'<p class="scalenotes"><b>'+esc(c.title)+':</b> '+c.tones.map(t=>t.name).join("  ")+'</p>'
     +fretboard((i,f)=>{
       const hit=v.find(d=>d.s===i&&d.fret===f);
@@ -806,7 +815,7 @@ function reshuffleBlock(id){
   else{
     session.blocks[id]=buildBlock(blockById(id));
     if(id==="wu") session.scale=randomScale();
-    else { session.triad.set=rand(5); session.triad.inv=rand(3); session.apply=buildBlock({tab:"Chords",count:1})[0]; }
+    else { newTriadCadence(); session.triad.set=rand(5); session.triad.inv=rand(3); session.apply=buildBlock({tab:"Chords",count:1})[0]; }
   }
   saveSession(); renderSession();
 }
@@ -830,7 +839,7 @@ function pulse(accent){
   const t=performance.now();
   if(t-lastPulse<330) return; // never flash more than about 3 times a second
   lastPulse=t;
-  document.documentElement.style.setProperty("--hue",[0,-45,15,45][pulses++%BLOCKS.length]+"deg");
+  document.documentElement.style.setProperty("--hue",[0,-45,15,45][pulses++%4]+"deg");
   if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   document.body.animate([{opacity:accent?.95:.78,scale:accent?1.16:1.08},{opacity:.55,scale:1}],
     {duration:Math.min(600,60000/session.bpm),easing:"ease-out",pseudoElement:"::before"});
@@ -933,6 +942,7 @@ document.addEventListener("click", e=>{
   else if(d.reshuffle) reshuffleBlock(d.reshuffle);
   else if("combo" in d){ session.blend++; saveSession(); renderSession(); }
   else if("metro" in d){ if(metro) stopMetro(); else startMetro(); renderSession(); }
+  else if("newcad" in d){ if(playing!==null) stopMetro(); newTriadCadence(); saveSession(); renderSession(); }
   else if("newprog" in d){ if(cad!==null) stopMetro(); session.chords=null; saveSession(); renderSession(); }
   else if("cadplay" in d){ if(cad===null){ stopMetro(); cad=0; startMetro(); } else stopMetro(); renderSession(); }
   else if("play" in d){ if(playing===null){ stopMetro(); playing=0; startMetro(); } else stopMetro(); renderSession(); }
