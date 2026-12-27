@@ -565,9 +565,7 @@ function drawExercise(){
   document.getElementById("exstatus").textContent=exStatus(n);
 }
 // Chords card: cadences with open or barre shapes
-const CADENCES=[[1,4,5,1],[2,5,1],[1,5,6,4],[1,6,4,5],[6,2,5,1],[3,6,2,5],[1,4,1,5]];
-const SHAPES={open:"Open chords",6:"Barre, low E root",5:"Barre, A root",4:"Barre, D root",7:"Barre, low B root"};
-const CTYPES={triad:"Triads from key","7th":"7ths from key",maj7:"Major 7",m7:"Minor 7",dom7:"Dominant 7",dim:"Diminished",sus2:"Sus2",sus4:"Sus4"};
+const CADENCES=[[1,4,5,1],[2,5,1,6],[1,5,6,4],[1,6,4,5],[6,2,5,1],[3,6,2,5],[1,4,1,5],[1,4,7,3],[7,3,6,2],[6,4,1,5]];
 const SUFFIX={maj:"",min:"m",dim:"dim",aug:"aug",maj7:"maj7",m7:"m7",dom7:"7",m7b5:"m7♭5",dim7:"dim7",mMaj7:"m(maj7)",aug7:"maj7♯5",sus2:"sus2",sus4:"sus4"};
 const IVS={maj:"0,4,7",min:"0,3,7",dim:"0,3,6",aug:"0,4,8",maj7:"0,4,7,11",m7:"0,3,7,10",dom7:"0,4,7,10",m7b5:"0,3,6,10",dim7:"0,3,6,9",mMaj7:"0,3,7,11",aug7:"0,4,8,11"};
 // Fret offsets from the root, listed low to high, starting at the root string
@@ -584,9 +582,46 @@ const OPENSHAPES={
  maj7:{0:"x32000",9:"x02120",7:"320002",4:"021100",2:"xx0222",5:"xx3210"},
  m7:{9:"x02010",4:"020000",2:"xx0211"},
  sus2:{9:"x02200",2:"xx0230"},sus4:{9:"x02230",2:"xx0233",4:"022200"},dim:{2:"xx0131"}};
-function chordState(){ return session.chords||(session.chords={cad:0,shape:"open",type:"triad"}); }
-function cadChord(deg,type){
-  const n=scaleNotes(session.scale.key,PARENT[session.scale.name]||session.scale.name), root=n[deg-1];
+// A new progression is generated whenever the shared key or scale changes
+function chordState(){
+  const sig=session.scale.key+" "+session.scale.name;
+  if(!session.chords||!session.chords.prog||session.chords.sig!==sig) session.chords={sig,prog:makeProgression()};
+  return session.chords;
+}
+function makeProgression(){
+  const n=scaleNotes(session.scale.key,PARENT[session.scale.name]||session.scale.name);
+  const inKey=(deg,iv)=>iv.every(i=>n.some(x=>x.pc===(n[deg-1].pc+i)%12));
+  let last="";
+  const voice=(deg,type,pass)=>{
+    const c=cadChord(deg,type,pass), list=["6","5","4","7"];
+    if((OPENSHAPES[c.q]||{})[c.root.pc]) list.push("open","open","open");
+    const usable=list.filter(x=>x!==last);
+    last=pick(usable);
+    return {deg,type,pass,shape:last};
+  };
+  // Shuffle the colours so one progression doesn't repeat the same kind of chord
+  const colours=["triad","7th","7th","sus2","sus4"].sort(()=>Math.random()-.5);
+  const prog=pick(CADENCES).map((deg,i)=>{
+    let type=colours[i%colours.length];
+    if(type==="sus2"&&!inKey(deg,[2,7])) type="7th";
+    if(type==="sus4"&&!inKey(deg,[5,7])) type="7th";
+    return voice(deg,type,false);
+  });
+  // Half the time, lead into one chord with a diminished 7th a half step below it
+  if(Math.random()<.5){
+    const i=1+rand(prog.length-1);
+    last=prog[i-1].shape;
+    prog.splice(i,0,voice(prog[i].deg,"dim7",true));
+  }
+  return prog;
+}
+function cadChord(deg,type,pass){
+  const n=scaleNotes(session.scale.key,PARENT[session.scale.name]||session.scale.name);
+  let root=n[deg-1];
+  if(pass){
+    const L="CDEFGAB", nat=[0,2,4,5,7,9,11], l=(L.indexOf(root.name[0])+6)%7, pc=(root.pc+11)%12, a=((pc-nat[l]+18)%12)-6;
+    root={pc,name:L[l]+(a>0?"♯".repeat(a):"♭".repeat(-a))};
+  }
   let q=type;
   if(type==="triad"||type==="7th"){
     const iv=(type==="7th"?[0,2,4,6]:[0,2,4]).map(k=>(n[(deg-1+k)%7].pc-root.pc+12)%12).join(",");
@@ -599,7 +634,7 @@ function chordFrets(c,shape){
   const fr=[null,null,null,null,null,null,null];
   if(shape==="open"){
     const o=(OPENSHAPES[c.q]||{})[c.root.pc];
-    if(o){ [...o].forEach((ch,i)=>{ if(ch!=="x") fr[5-i]=+ch; }); return {fr,note:"Open"}; }
+    if(o){ [...o].forEach((ch,i)=>{ if(ch!=="x") fr[5-i]=+ch; }); return {fr,note:"Open chord"}; }
   }
   const build=r=>{
     const off=BARRE[r][c.q].split(" "), open=OPEN[r-1];
@@ -607,7 +642,7 @@ function chordFrets(c,shape){
     if(off.some(x=>x!=="x"&&base+ +x<0)) base+=12;
     const out=fr.slice();
     off.forEach((x,i)=>{ if(x!=="x") out[r-1-i]=base+ +x; });
-    return {fr:out,base,note:(shape==="open"?"No open shape, barre ":"Root ")+"at fret "+base};
+    return {fr:out,base,note:"Movable shape, root at fret "+base};
   };
   if(shape!=="open") return build(+shape);
   const a=build(6),b=build(5); return a.base<=b.base?a:b;
@@ -628,14 +663,13 @@ function chordDiagram(c,v,strings){
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(c.name)+' chord diagram">'+g+'</svg>';
 }
 function chordBox(){
-  const st=chordState(), list=CADENCES[st.cad], strings=st.shape==="7"?7:6;
-  const pickc=(label,f,obj,cur)=>'<label>'+label+'<select data-c="'+f+'">'+opts(Object.entries(obj),cur)+'</select></label>';
-  const cards=list.map((deg,i)=>{
-    const c=cadChord(deg,st.type), v=chordFrets(c,st.shape);
-    return '<div class="chordcard'+(cad!==null&&cad%list.length===i?" on":"")+'"><p><b>'+deg+' · '+esc(c.name)+'</b></p>'+chordDiagram(c,v,strings)+'<p>'+v.note+'</p></div>';
+  const list=chordState().prog, strings=list.some(x=>x.shape==="7")?7:6;
+  const cards=list.map((x,i)=>{
+    const c=cadChord(x.deg,x.type,x.pass), v=chordFrets(c,x.shape);
+    return '<div class="chordcard'+(cad!==null&&cad%list.length===i?" on":"")+'"><p><b>'+(x.pass?"Passing":x.deg)+' · '+esc(c.name)+'</b></p>'+chordDiagram(c,v,strings)+'<p>'+v.note+'</p></div>';
   }).join("");
-  return '<div class="scalebox"><div class="scalectl">'+pickc("Cadence","cad",CADENCES.map(c=>c.join("-")),st.cad)+pickc("Shapes","shape",SHAPES,st.shape)+pickc("Chord type","type",CTYPES,st.type)
-    +'<button class="btn small" data-cadplay>'+(cad===null?"Play cadence":"Stop cadence")+'</button></div>'
+  return '<div class="scalebox"><div class="scalectl"><button class="btn small" data-newprog>New progression</button>'
+    +'<button class="btn small" data-cadplay>'+(cad===null?"Play progression":"Stop progression")+'</button></div>'
     +'<p class="scalenotes">Key of '+esc(session.scale.key+" "+(PARENT[session.scale.name]||session.scale.name).toLowerCase())+'. Orange dots are roots. Each chord lasts one bar.</p><div class="chordrow">'+cards+'</div></div>';
 }
 function techBox(){
@@ -767,7 +801,7 @@ function startShuffle(){
 function reshuffleBlock(id){
   if(ex!==null||rh!==null||cad!==null) stopMetro();
   if(id==="tech"){ session.tech=randomTech(); }
-  else if(id==="chords"){ session.chords={cad:rand(CADENCES.length),shape:pick(Object.keys(SHAPES)),type:pick(["triad","7th"])}; session.blocks.chords=buildBlock(blockById(id)); }
+  else if(id==="chords"){ session.chords=null; session.blocks.chords=buildBlock(blockById(id)); }
   else if(id==="rhythm"){ session.drill=rand(5); }
   else{
     session.blocks[id]=buildBlock(blockById(id));
@@ -897,11 +931,6 @@ async function syncSheet(manual){
 
 document.getElementById("shuffleBtn").addEventListener("click", startShuffle);
 document.getElementById("refreshBtn").addEventListener("click", ()=>syncSheet(true));
-document.addEventListener("change", e=>{
-  const f=e.target.dataset.c; if(!f) return;
-  if(cad!==null) stopMetro();
-  chordState()[f]=f==="cad"?+e.target.value:e.target.value; saveSession(); renderSession();
-});
 document.addEventListener("click", e=>{
   const b=e.target.closest("button"); if(!b) return;
   const d=b.dataset;
@@ -913,6 +942,7 @@ document.addEventListener("click", e=>{
   else if(d.timer) timerControl(d.timer);
   else if("combo" in d){ session.blend++; saveSession(); renderSession(); }
   else if("metro" in d){ if(metro) stopMetro(); else startMetro(); renderSession(); }
+  else if("newprog" in d){ if(cad!==null) stopMetro(); session.chords=null; saveSession(); renderSession(); }
   else if("cadplay" in d){ if(cad===null){ stopMetro(); cad=0; startMetro(); } else stopMetro(); renderSession(); }
   else if("play" in d){ if(playing===null){ stopMetro(); playing=0; startMetro(); } else stopMetro(); renderSession(); }
 });
