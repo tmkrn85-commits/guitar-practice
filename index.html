@@ -161,6 +161,11 @@ header.top{
 .beat{display:flex;gap:2px}
 .beat div span{flex:1;min-width:0;text-align:center;font-size:11px;padding:7px 0;border:1px solid var(--line);border-radius:5px}
 .beat div span.on{background:var(--amber);border-color:var(--amber);color:#241a0c;font-weight:700}
+.chordrow{display:flex;flex-wrap:wrap;gap:12px}
+.chordcard{flex:1;min-width:150px;max-width:230px;background:#1b1815;border:2px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.chordcard.on{border-color:var(--amber);box-shadow:0 0 18px -4px var(--amber)}
+.chordcard svg{width:100%;height:auto;display:block}
+.chordcard p{margin:4px 0;font-size:13px}
 .drills{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
 .drills button{flex:1;min-width:150px;text-align:left;font-size:12px;color:var(--muted)}
 .drills button b{display:block;font-size:13px;color:var(--text)}
@@ -228,6 +233,7 @@ const SNAPSHOT = {"WU": [{"task": "Random major all positions (include low B)", 
 const BLOCKS = [
   {id:"wu", tab:"WU", label:"Scale", mins:10, count:2},
   {id:"triads", tab:"Triads", label:"Triads", mins:10, count:1},
+  {id:"chords", tab:"Chords", label:"Chords", mins:10, count:1},
   {id:"tech", tab:"Tech", label:"Technique", mins:10, count:0, local:true},
   {id:"rhythm", tab:"Drill", label:"Rhythm", mins:10, count:0, local:true}
 ];
@@ -446,7 +452,7 @@ function voicing(tones,set,inv){
   const strings=[set+2,set+1,set]; // low to high
   let prev=0;
   const out=strings.map((s,k)=>{
-    const t=tones[(k+inv)%4], open=OPEN_MIDI[s];
+    const t=tones[(k+inv)%BLOCKS.length], open=OPEN_MIDI[s];
     let p=k?prev+1:open;
     while(p%12!==t.pc) p++;
     prev=p;
@@ -456,7 +462,7 @@ function voicing(tones,set,inv){
   return out;
 }
 function triadBox(){
-  const tr=session.triad,deg=playing===null?tr.deg:PROG[playing%4],c=chord(deg,tr.quality),v=voicing(c.tones,+tr.set,+tr.inv);
+  const tr=session.triad,deg=playing===null?tr.deg:PROG[playing%BLOCKS.length],c=chord(deg,tr.quality),v=voicing(c.tones,+tr.set,+tr.inv);
   const scale=scaleNotes(session.scale.key,session.scale.name);
   const degrees=[0,1,2,3,4,5,6].map(d=>[d,(d+1)+" · "+chord(d,"scale").title]);
   const apply=session.apply;
@@ -558,6 +564,80 @@ function drawExercise(){
   box.innerHTML=exNeck(n); box.querySelector(".neck").scrollLeft=x;
   document.getElementById("exstatus").textContent=exStatus(n);
 }
+// Chords card: cadences with open or barre shapes
+const CADENCES=[[1,4,5,1],[2,5,1],[1,5,6,4],[1,6,4,5],[6,2,5,1],[3,6,2,5],[1,4,1,5]];
+const SHAPES={open:"Open chords",6:"Barre, low E root",5:"Barre, A root",4:"Barre, D root",7:"Barre, low B root"};
+const CTYPES={triad:"Triads from key","7th":"7ths from key",maj7:"Major 7",m7:"Minor 7",dom7:"Dominant 7",dim:"Diminished",sus2:"Sus2",sus4:"Sus4"};
+const SUFFIX={maj:"",min:"m",dim:"dim",aug:"aug",maj7:"maj7",m7:"m7",dom7:"7",m7b5:"m7♭5",dim7:"dim7",mMaj7:"m(maj7)",aug7:"maj7♯5",sus2:"sus2",sus4:"sus4"};
+const IVS={maj:"0,4,7",min:"0,3,7",dim:"0,3,6",aug:"0,4,8",maj7:"0,4,7,11",m7:"0,3,7,10",dom7:"0,4,7,10",m7b5:"0,3,6,10",dim7:"0,3,6,9",mMaj7:"0,3,7,11",aug7:"0,4,8,11"};
+// Fret offsets from the root, listed low to high, starting at the root string
+const BARRE={
+ 6:{maj:"0 2 2 1 0 0",min:"0 2 2 0 0 0",dom7:"0 2 0 1 0 0",maj7:"0 x 1 1 0 x",m7:"0 2 0 0 0 0",sus4:"0 2 2 2 0 0",sus2:"0 2 4 4 x x",dim:"0 1 2 0 x x",m7b5:"0 x 0 0 -1 x",dim7:"0 x -1 0 -1 x",aug:"0 3 2 1 1 x",mMaj7:"0 2 1 0 0 0",aug7:"0 x 1 1 1 x"},
+ 5:{maj:"0 2 2 2 0",min:"0 2 2 1 0",dom7:"0 2 0 2 0",maj7:"0 2 1 2 0",m7:"0 2 0 1 0",sus4:"0 2 2 3 0",sus2:"0 2 2 0 0",dim:"0 1 2 1 x",m7b5:"0 1 0 1 x",dim7:"0 1 -1 1 x",aug:"0 3 2 2 1",mMaj7:"0 2 1 1 0",aug7:"0 3 1 2 x"},
+ 4:{maj:"0 2 3 2",min:"0 2 3 1",dom7:"0 2 1 2",maj7:"0 2 2 2",m7:"0 2 1 1",sus4:"0 2 3 3",sus2:"0 2 3 0",dim:"0 1 3 1",m7b5:"0 1 1 1",dim7:"0 1 0 1",aug:"0 3 3 2",mMaj7:"0 2 2 1",aug7:"0 3 2 2"},
+ 7:{maj:"0 2 2 1",min:"0 2 2 0",dom7:"0 2 0 1",maj7:"0 2 1 1",m7:"0 2 0 0",sus4:"0 2 2 2",sus2:"0 2 2 -1",dim:"0 1 2 0",m7b5:"0 1 0 0",dim7:"0 1 -1 0",aug:"0 3 2 1",mMaj7:"0 2 1 0",aug7:"0 3 1 1"}};
+// Open shapes by root pitch class (C=0), low E to high E
+const OPENSHAPES={
+ maj:{0:"x32010",9:"x02220",7:"320003",4:"022100",2:"xx0232"},
+ min:{9:"x02210",4:"022000",2:"xx0231"},
+ dom7:{0:"x32310",9:"x02020",7:"320001",4:"020100",2:"xx0212",11:"x21202"},
+ maj7:{0:"x32000",9:"x02120",7:"320002",4:"021100",2:"xx0222",5:"xx3210"},
+ m7:{9:"x02010",4:"020000",2:"xx0211"},
+ sus2:{9:"x02200",2:"xx0230"},sus4:{9:"x02230",2:"xx0233",4:"022200"},dim:{2:"xx0131"}};
+function chordState(){ return session.chords||(session.chords={cad:0,shape:"open",type:"triad"}); }
+function cadChord(deg,type){
+  const n=scaleNotes(session.scale.key,PARENT[session.scale.name]||session.scale.name), root=n[deg-1];
+  let q=type;
+  if(type==="triad"||type==="7th"){
+    const iv=(type==="7th"?[0,2,4,6]:[0,2,4]).map(k=>(n[(deg-1+k)%7].pc-root.pc+12)%12).join(",");
+    q=Object.keys(IVS).find(k=>IVS[k]===iv)||"maj";
+  }
+  return {root,q,name:root.name+SUFFIX[q]};
+}
+// Frets for strings indexed 0 (high E) to 6 (low B); null = don't play
+function chordFrets(c,shape){
+  const fr=[null,null,null,null,null,null,null];
+  if(shape==="open"){
+    const o=(OPENSHAPES[c.q]||{})[c.root.pc];
+    if(o){ [...o].forEach((ch,i)=>{ if(ch!=="x") fr[5-i]=+ch; }); return {fr,note:"Open"}; }
+  }
+  const build=r=>{
+    const off=BARRE[r][c.q].split(" "), open=OPEN[r-1];
+    let base=(c.root.pc-open+12)%12||12;
+    if(off.some(x=>x!=="x"&&base+ +x<0)) base+=12;
+    const out=fr.slice();
+    off.forEach((x,i)=>{ if(x!=="x") out[r-1-i]=base+ +x; });
+    return {fr:out,base,note:(shape==="open"?"No open shape, barre ":"Root ")+"at fret "+base};
+  };
+  if(shape!=="open") return build(+shape);
+  const a=build(6),b=build(5); return a.base<=b.base?a:b;
+}
+function chordDiagram(c,v,strings){
+  const used=v.fr.filter(f=>f>0), hi=Math.max(0,...used), start=hi<=4?1:Math.min(...used);
+  const rows=Math.max(4,hi-start+1), gap=22, W=30+gap*(strings-1)+14, H=26+rows*26+8;
+  let g="";
+  for(let r=0;r<=rows;r++) g+='<line x1="30" x2="'+(30+gap*(strings-1))+'" y1="'+(26+r*26)+'" y2="'+(26+r*26)+'" stroke="#8a7d6d" stroke-width="'+(r===0&&start===1?4:1)+'"/>';
+  if(start>1) g+='<text x="4" y="44" font-size="12" fill="#b3a696">'+start+'fr</text>';
+  for(let col=0;col<strings;col++){
+    const s=strings-1-col, x=30+col*gap, f=v.fr[s];
+    g+='<line x1="'+x+'" x2="'+x+'" y1="26" y2="'+(26+rows*26)+'" stroke="#6b6054"/>';
+    if(f===null||f===0){ g+='<text x="'+x+'" y="17" text-anchor="middle" font-size="13" fill="#f3ede4">'+(f===0?"○":"×")+'</text>'; continue; }
+    const root=(OPEN[s]+f)%12===c.root.pc;
+    g+='<circle cx="'+x+'" cy="'+(26+(f-start+.5)*26)+'" r="9" fill="'+(root?"#e0a458":"#f3ede4")+'"/>';
+  }
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(c.name)+' chord diagram">'+g+'</svg>';
+}
+function chordBox(){
+  const st=chordState(), list=CADENCES[st.cad], strings=st.shape==="7"?7:6;
+  const pickc=(label,f,obj,cur)=>'<label>'+label+'<select data-c="'+f+'">'+opts(Object.entries(obj),cur)+'</select></label>';
+  const cards=list.map((deg,i)=>{
+    const c=cadChord(deg,st.type), v=chordFrets(c,st.shape);
+    return '<div class="chordcard'+(cad!==null&&cad%list.length===i?" on":"")+'"><p><b>'+deg+' · '+esc(c.name)+'</b></p>'+chordDiagram(c,v,strings)+'<p>'+v.note+'</p></div>';
+  }).join("");
+  return '<div class="scalebox"><div class="scalectl">'+pickc("Cadence","cad",CADENCES.map(c=>c.join("-")),st.cad)+pickc("Shapes","shape",SHAPES,st.shape)+pickc("Chord type","type",CTYPES,st.type)
+    +'<button class="btn small" data-cadplay>'+(cad===null?"Play cadence":"Stop cadence")+'</button></div>'
+    +'<p class="scalenotes">Key of '+esc(session.scale.key+" "+(PARENT[session.scale.name]||session.scale.name).toLowerCase())+'. Orange dots are roots. Each chord lasts one bar.</p><div class="chordrow">'+cards+'</div></div>';
+}
 function techBox(){
   const list=techList(), cur=list.find(i=>keyFor(i.tab,i.task)===session.tech);
   let options=["Picking","Rhythm"].map(t=>'<optgroup label="'+t+'">'+opts(list.filter(i=>i.tab===t).map(i=>[keyFor(t,i.task),i.task]),session.tech)+'</optgroup>').join("");
@@ -648,8 +728,8 @@ function renderItem(item){
     +'</div>';
 }
 function renderBlock(block){
-  let body=block.id==="wu"?scaleBox():block.id==="triads"?triadBox():block.id==="rhythm"?rhythmBox():techBox();
-  if(block.id==="wu"||block.id==="triads") body+=(session.blocks[block.id]||[]).map(renderItem).join("");
+  let body=block.id==="wu"?scaleBox():block.id==="triads"?triadBox():block.id==="chords"?chordBox():block.id==="rhythm"?rhythmBox():techBox();
+  if(block.id==="wu"||block.id==="triads"||block.id==="chords") body+=(session.blocks[block.id]||[]).map(renderItem).join("");
   return '<article class="block" data-block="'+block.id+'"><div class="blockhead"><div class="blocktitle"><span class="eyebrow">'+block.label+'</span><span class="dur">10 min</span></div><button class="btn small ghost" data-reshuffle="'+block.id+'">Reshuffle</button></div>'+body+'</article>';
 }
 function slide(){ return (session&&session.slide)||0; }
@@ -664,7 +744,7 @@ function renderSession(){
   area.innerHTML='<div class="bar"><div class="scalectl">'+sel("Key","key",KEYS.map(k=>[k,k]),sc.key)+sel("Scale","name",Object.keys(SCALES).map(k=>[k,k]),sc.name)
     +'<label>BPM<input type="number" data-f="bpm" min="40" max="220" value="'+session.bpm+'"></label><button class="btn small" data-metro></button></div>'
     +'<div class="scalectl"><span id="section"></span><span class="time" id="clock"></span><button class="btn small primary" data-timer="start"></button><button class="btn small ghost" data-timer="next">Next section</button><button class="btn small ghost" data-timer="reset">Reset</button></div></div>'
-    +'<div class="carousel">'+renderBlock(BLOCKS[slide()])+'<button class="arrow" data-slide aria-label="Next: '+BLOCKS[(slide()+1)%4].label+'" title="Next: '+BLOCKS[(slide()+1)%4].label+'">&#8250;</button></div>';
+    +'<div class="carousel">'+renderBlock(BLOCKS[slide()])+'<button class="arrow" data-slide aria-label="Next: '+BLOCKS[(slide()+1)%BLOCKS.length].label+'" title="Next: '+BLOCKS[(slide()+1)%BLOCKS.length].label+'">&#8250;</button></div>';
   area.querySelectorAll(".neck").forEach((n,i)=>n.scrollLeft=scrolls[i]||0);
   tickAll();
 }
@@ -685,8 +765,9 @@ function startShuffle(){
 }
 
 function reshuffleBlock(id){
-  if(ex!==null||rh!==null) stopMetro();
+  if(ex!==null||rh!==null||cad!==null) stopMetro();
   if(id==="tech"){ session.tech=randomTech(); }
+  else if(id==="chords"){ session.chords={cad:rand(CADENCES.length),shape:pick(Object.keys(SHAPES)),type:pick(["triad","7th"])}; session.blocks.chords=buildBlock(blockById(id)); }
   else if(id==="rhythm"){ session.drill=rand(5); }
   else{
     session.blocks[id]=buildBlock(blockById(id));
@@ -695,31 +776,31 @@ function reshuffleBlock(id){
   }
   saveSession(); renderSession();
 }
-function elapsed(){ const t=session.clock; return Math.min(2400,t.used+(t.start?(Date.now()-t.start)/1000:0)); }
+function elapsed(){ const t=session.clock; return Math.min(totalMins()*60,t.used+(t.start?(Date.now()-t.start)/1000:0)); }
 function timerControl(action){
   const t=session.clock,e=elapsed();
-  if(action==="start"){ if(t.start){ t.used=e; t.start=null; } else { if(e>=2400) t.used=0; t.start=Date.now(); } }
-  else if(action==="next"){ t.used=Math.min(2400,(Math.floor(e/600)+1)*600); if(t.start) t.start=Date.now(); }
+  if(action==="start"){ if(t.start){ t.used=e; t.start=null; } else { if(e>=totalMins()*60) t.used=0; t.start=Date.now(); } }
+  else if(action==="next"){ t.used=Math.min(totalMins()*60,(Math.floor(e/600)+1)*600); if(t.start) t.start=Date.now(); }
   else { t.used=0; t.start=null; }
-  if(action==="next"){ if(ex!==null||rh!==null) stopMetro(); session.slide=Math.min(3,Math.floor(t.used/600)); saveSession(); renderSession(); return; }
+  if(action==="next"){ if(ex!==null||rh!==null||cad!==null) stopMetro(); session.slide=Math.min(BLOCKS.length-1,Math.floor(t.used/600)); saveSession(); renderSession(); return; }
   saveSession(); tickAll();
 }
 let lastSection=null;
 function tickAll(){
   if(!session||!document.getElementById("clock")) return;
-  const e=elapsed(), i=Math.min(3,Math.floor(e/600));
-  if(e>=2400&&session.clock.start){ session.clock={used:2400,start:null}; saveSession(); toast("Session complete"); }
+  const e=elapsed(), i=Math.min(BLOCKS.length-1,Math.floor(e/600));
+  if(e>=totalMins()*60&&session.clock.start){ session.clock={used:totalMins()*60,start:null}; saveSession(); toast("Session complete"); }
   else if(session.clock.start&&lastSection!==null&&i!==lastSection) toast("Next: "+BLOCKS[i].label);
   const moved=session.clock.start&&lastSection!==null&&i!==lastSection;
   lastSection=i;
-  if(moved){ if(ex!==null||rh!==null) stopMetro(); session.slide=i; saveSession(); renderSession(); return; }
+  if(moved){ if(ex!==null||rh!==null||cad!==null) stopMetro(); session.slide=i; saveSession(); renderSession(); return; }
   document.getElementById("section").textContent=BLOCKS[i].label;
   document.getElementById("clock").textContent=fmt((i+1)*600-e);
   document.querySelector('[data-timer="start"]').textContent=session.clock.start?"Pause":"Start";
   document.querySelector('[data-metro]').textContent=metro?"Stop metronome":"Metronome";
   document.querySelectorAll(".block").forEach(b=>b.classList.toggle("now",b.dataset.block===BLOCKS[i].id));
 }
-let audio=null,metro=null,beat=0,playing=null,ex=null,rh=null,rhTimers=[];
+let audio=null,metro=null,beat=0,playing=null,ex=null,rh=null,cad=null,rhTimers=[];
 function click(accent,at,silent){
   audio=audio||new (window.AudioContext||window.webkitAudioContext)();
   audio.resume();
@@ -735,12 +816,12 @@ function pulse(accent){
   const t=performance.now();
   if(t-lastPulse<330) return; // never flash more than about 3 times a second
   lastPulse=t;
-  document.documentElement.style.setProperty("--hue",[0,-45,15,45][pulses++%4]+"deg");
+  document.documentElement.style.setProperty("--hue",[0,-45,15,45][pulses++%BLOCKS.length]+"deg");
   if(matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   document.body.animate([{opacity:accent?.95:.78,scale:accent?1.16:1.08},{opacity:.55,scale:1}],
     {duration:Math.min(600,60000/session.bpm),easing:"ease-out",pseudoElement:"::before"});
 }
-function stopMetro(){ document.documentElement.style.removeProperty("--hue"); clearInterval(metro); metro=null; playing=null; ex=null; rh=null; rhTimers.forEach(clearTimeout); rhTimers=[]; }
+function stopMetro(){ document.documentElement.style.removeProperty("--hue"); clearInterval(metro); metro=null; playing=null; ex=null; rh=null; cad=null; rhTimers.forEach(clearTimeout); rhTimers=[]; }
 function startMetro(){
   clearInterval(metro); beat=0;
   const n=ex===null?null:exIndex(), sub=n===null?1:subOf(n);
@@ -751,6 +832,7 @@ function startMetro(){
       ex=beat++; drawExercise(); return;
     }
     if(playing!==null&&beat&&beat%4===0){ playing++; renderSession(); }
+    if(cad!==null&&beat&&beat%4===0){ cad++; renderSession(); }
     click(beat%4===0); beat++;
   };
   metro=setInterval(step,60000/session.bpm/sub); step();
@@ -815,17 +897,23 @@ async function syncSheet(manual){
 
 document.getElementById("shuffleBtn").addEventListener("click", startShuffle);
 document.getElementById("refreshBtn").addEventListener("click", ()=>syncSheet(true));
+document.addEventListener("change", e=>{
+  const f=e.target.dataset.c; if(!f) return;
+  if(cad!==null) stopMetro();
+  chordState()[f]=f==="cad"?+e.target.value:e.target.value; saveSession(); renderSession();
+});
 document.addEventListener("click", e=>{
   const b=e.target.closest("button"); if(!b) return;
   const d=b.dataset;
   if("explay" in d){ if(ex===null){ stopMetro(); ex=0; startMetro(); } else stopMetro(); renderSession(); }
   else if("drill" in d){ const on=rh!==null; stopMetro(); session.drill=+d.drill; saveSession(); if(on) startRhythm(); renderSession(); }
   else if("rhplay" in d){ if(rh===null) startRhythm(); else stopMetro(); renderSession(); }
-  else if("slide" in d){ if(ex!==null||rh!==null) stopMetro(); session.slide=(slide()+1)%4; saveSession(); renderSession(); document.querySelector("[data-slide]").focus(); }
+  else if("slide" in d){ if(ex!==null||rh!==null||cad!==null) stopMetro(); session.slide=(slide()+1)%BLOCKS.length; saveSession(); renderSession(); document.querySelector("[data-slide]").focus(); }
   else if(d.reshuffle) reshuffleBlock(d.reshuffle);
   else if(d.timer) timerControl(d.timer);
   else if("combo" in d){ session.blend++; saveSession(); renderSession(); }
   else if("metro" in d){ if(metro) stopMetro(); else startMetro(); renderSession(); }
+  else if("cadplay" in d){ if(cad===null){ stopMetro(); cad=0; startMetro(); } else stopMetro(); renderSession(); }
   else if("play" in d){ if(playing===null){ stopMetro(); playing=0; startMetro(); } else stopMetro(); renderSession(); }
 });
 
