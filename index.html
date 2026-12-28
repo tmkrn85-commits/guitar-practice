@@ -491,10 +491,11 @@ function triadBox(){
     +(apply?'<p class="detail"><b>Apply it:</b> '+esc(apply.task)+(apply.detail?". "+esc(apply.detail):"")+'</p>':"")
     +'</div>';
 }
-function techList(){ return ["Picking","Rhythm"].flatMap(t=>(DATA[t]||[]).map(i=>({tab:t,task:i.task,detail:i.detail||"",status:statusOf(t,i)}))); }
+function isSkip(task){ return /^\s*string skipping\s*$/i.test(task); }
+function techList(){ return ["Picking","Rhythm"].flatMap(t=>(DATA[t]||[]).filter(i=>!isSkip(i.task)).map(i=>({tab:t,task:i.task,detail:i.detail||"",status:statusOf(t,i)}))); }
 function randomTech(){
-  if(Math.random()<.5) return "ex|"+rand(5);
-  const tab=pick(["Picking","Rhythm"]),it=weightedPick(tab,[]);
+  if(Math.random()<.5) return "ex|"+rand(EXERCISES.length);
+  const tab=pick(["Picking","Rhythm"]),it=weightedPick(tab,(DATA[tab]||[]).map(i=>i.task).filter(isSkip));
   return it?tab+"|"+it.task:"blend";
 }
 // Picking speed exercises (Ben Eller), adapted to three scale notes per string. Strings: 6 = low B, 0 = high E.
@@ -503,8 +504,38 @@ const EXERCISES=[
   {name:"Triplet Surprise",sub:3,text:"Walk up one string, then walk down the next string from one scale note higher. Feel it in triplets and pick the note on the click harder than the rest."},
   {name:"The Flipper",sub:4,text:"Work in string pairs, putting every other note on the neighbouring string, then turn the pattern inside out. This trains inside and outside string changes."},
   {name:"The Tomo",sub:4,text:"Walk up and retreat on each string (1-2-1, 1-2-3-2-1, 2-3), then move on. Keep the pick strokes small and even."},
-  {name:"The Punisher",sub:4,text:"On each string pair, move one finger at a time across to the other string until all three have crossed. Take it slowly."}
+  {name:"The Punisher",sub:4,text:"On each string pair, move one finger at a time across to the other string until all three have crossed. Take it slowly."},
+  {name:"String Skipping",sub:4,text:"Skip a string: three fast notes, then a rest. Flip the shape and repeat, fingers 1-2 then 3-4. Bars 1 to 4 climb (inside string changes), bars 5 to 8 come back down (outside changes). Play it with a gallop: three sixteenths, then a sixteenth rest, one group per click. Groups alternate down-up-down and up-down-up. Use the rest to check your picking. Go slowly, and if it's too hard, try it on two adjacent strings first."}
 ];
+// String Skipping is played at the tab's fixed frets, not fitted to the scale. Strings: 5 = low E, 0 = high E.
+function skipSteps(){
+  const out=[];
+  for(let bar=0;bar<8;bar++){
+    const up=bar<4, a=up?5-bar:bar-4, b=up?a-2:a+2;
+    const groups=up?[[a,1,b,2],[b,1,a,2],[a,3,b,4],[b,3,a,4]]:[[a,4,b,3],[b,4,a,3],[a,2,b,1],[b,2,a,1]];
+    groups.forEach(([s1,f1,s2,f2],k)=>{
+      const picks=k%2?["V","D","V"]:["D","V","D"];
+      [[s1,f1],[s1,f1],[s2,f2]].forEach(([s,fret],i)=>out.push({s,fret,pos:bar,pick:picks[i]}));
+      out.push({rest:true,pos:bar});
+    });
+  }
+  return out;
+}
+const CHROMA=["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
+// The current bar of the tab, with pick strokes and the current note lit
+function skipTab(){
+  const steps=skipSteps(), i=(ex||0)%steps.length, bar=steps[i].pos, first=bar*16, W=640;
+  const y=s=>40+s*20, x=k=>48+k*36+Math.floor(k/4)*4;
+  let g="";
+  [..."eBGDAE"].forEach((n,s)=>g+='<line x1="30" x2="'+(W-10)+'" y1="'+y(s)+'" y2="'+y(s)+'" stroke="#6b6054"/><text x="10" y="'+(y(s)+4)+'" font-size="12" fill="#b3a696">'+n+'</text>');
+  steps.slice(first,first+16).forEach((n,k)=>{
+    const on=first+k===i, col=on?"#e0a458":"#f3ede4";
+    if(n.rest){ g+='<text x="'+x(k)+'" y="'+(y(1)+14)+'" text-anchor="middle" font-size="11" fill="'+(on?"#e0a458":"#8a7d6d")+'">rest</text>'; return; }
+    g+='<text x="'+x(k)+'" y="18" text-anchor="middle" font-size="15" font-weight="700" fill="'+col+'">'+(n.pick==="D"?"⊓":"V")+'</text>'
+      +'<circle cx="'+x(k)+'" cy="'+y(n.s)+'" r="10" fill="'+(on?"#e0a458":"#221e1a")+'"/><text x="'+x(k)+'" y="'+(y(n.s)+5)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+(on?"#241a0c":"#f3ede4")+'">'+n.fret+'</text>';
+  });
+  return '<p class="scalenotes">Bar '+(bar+1)+' of 8</p><div style="overflow-x:auto"><svg viewBox="0 0 '+W+' 156" style="width:100%;min-width:560px" role="img" aria-label="Tab for the current bar">'+g+'</svg></div>';
+}
 function grid(start){
   const notes=scaleNotes(session.scale.key,session.scale.name),pcs=notes.map(n=>n.pc);
   let m=OPEN_MIDI[6]+1;
@@ -537,6 +568,7 @@ function exerciseSteps(n){
     [0,1,2,3,4,5].forEach(h=>{ const l=h+1; add(g,[[h,2],[l,1],[h,0],[l,2],[h,1],[l,0]]); });
   }
   if(n===3) [0,1].forEach(p=>{ const g=grid(p); (p?down:up).forEach(s=>add(g,(p?[2,1,2,1,0,1,2,1,0]:[0,1,0,1,2,1,0,1,2]).map(f=>[s,f]))); });
+  if(n===5) return skipSteps();
   if(n===4){
     const g=grid(0);
     [6,5,4,3,2,1].forEach(l=>{ const h=l-1; for(let c=0;c<=3;c++) add(g,[0,1,2].map(f=>[f<c?h:l,f])); });
@@ -545,11 +577,17 @@ function exerciseSteps(n){
   return out;
 }
 function exIndex(){ const m=/^ex\|(\d)$/.exec(session.tech||""); return m?+m[1]:null; }
-function subOf(n){ return session.speed==="sub"?EXERCISES[n].sub:1; }
+function subOf(n){ return n===5?4:session.speed==="sub"?EXERCISES[n].sub:1; }
 function exNeck(n){
   const steps=exerciseSteps(n), i=(ex||0)%steps.length, cur=steps[i];
-  const here=steps.filter(x=>x.pos===cur.pos);
+  const here=steps.filter(x=>x.pos===cur.pos&&!x.rest);
   const notes=scaleNotes(session.scale.key,session.scale.name);
+  if(n===5) return fretboard((s,f)=>{
+    const pc=(OPEN[s]+f)%12, note=notes.find(x=>x.pc===pc), label=note?note.name:CHROMA[pc];
+    if(cur.s===s&&cur.fret===f) return {root:true,label};
+    if(here.some(x=>x.s===s&&x.fret===f)) return {label};
+    return note&&{dim:true,label};
+  })+skipTab();
   return fretboard((s,f)=>{
     const note=notes.find(x=>x.pc===(OPEN[s]+f)%12); if(!note) return;
     if(cur.s===s&&cur.fret===f) return {root:true,label:note.name};
@@ -557,12 +595,15 @@ function exNeck(n){
   });
 }
 function exStatus(n){
-  const len=exerciseSteps(n).length, i=(ex||0)%len;
-  return "Note "+(i+1)+" of "+len+" · "+(i%2?"↑ upstroke":"↓ downstroke");
+  const steps=exerciseSteps(n), len=steps.length, i=(ex||0)%len, cur=steps[i];
+  if(cur.rest) return "Rest · check your pick direction";
+  const up=cur.pick?cur.pick==="V":i%2;
+  const notes=steps.filter(x=>!x.rest).length, at=steps.slice(0,i+1).filter(x=>!x.rest).length;
+  return "Note "+at+" of "+notes+" · "+(up?"↑ upstroke":"↓ downstroke");
 }
 function exBody(n){
   return '<p class="blendtext">'+EXERCISES[n].text+'</p><div class="scalectl">'
-    +sel("Speed","speed",[["click","One note per click"],["sub",EXERCISES[n].sub+" notes per click"]],session.speed||"click")
+    +(n===5?'':sel("Speed","speed",[["click","One note per click"],["sub",EXERCISES[n].sub+" notes per click"]],session.speed||"click"))
     +'<button class="btn small primary" data-explay>'+(ex===null?"Play exercise":"Stop exercise")+'</button></div>'
     +'<p class="scalenotes" id="exstatus">'+exStatus(n)+'</p><div id="exneck">'+exNeck(n)+'</div>';
 }
@@ -682,6 +723,7 @@ function chordBox(){
     +'<p class="scalenotes">Key of '+esc(session.scale.key+" "+(PARENT[session.scale.name]||session.scale.name).toLowerCase())+'. Orange dots are roots. Each chord lasts one bar.</p><div class="chordrow">'+cards+'</div></div>';
 }
 function techBox(){
+  if(/^Picking\|\s*string skipping/i.test(session.tech||"")) session.tech="ex|5";
   const list=techList(), cur=list.find(i=>keyFor(i.tab,i.task)===session.tech);
   let options=["Picking","Rhythm"].map(t=>'<optgroup label="'+t+'">'+opts(list.filter(i=>i.tab===t).map(i=>[keyFor(t,i.task),i.task]),session.tech)+'</optgroup>').join("");
   options='<optgroup label="Picking speed exercises">'+opts(EXERCISES.map((e,i)=>["ex|"+i,e.name]),session.tech)+'</optgroup>'+options;
@@ -713,7 +755,7 @@ function timeline(){
 }
 // One fretboard position per note: the Technique card's exercise, or a plain run up and down the scale
 function rhythmSteps(){
-  const n=exIndex(); if(n!==null) return exerciseSteps(n);
+  const n=exIndex(); if(n!==null) return exerciseSteps(n).filter(x=>!x.rest);
   const pcs=scaleNotes(session.scale.key,session.scale.name).map(x=>x.pc),up=[];
   for(let m=OPEN_MIDI[6];m<=OPEN_MIDI[0]+17;m++) if(pcs.includes(m%12)){
     const st=OPEN_MIDI.findIndex(o=>o<=m); up.push({s:st,fret:m-OPEN_MIDI[st]});
@@ -845,8 +887,33 @@ function pulse(accent){
     {duration:Math.min(600,60000/session.bpm),easing:"ease-out",pseudoElement:"::before"});
 }
 function stopMetro(){ document.documentElement.style.removeProperty("--hue"); clearInterval(metro); metro=null; playing=null; ex=null; rh=null; cad=null; rhTimers.forEach(clearTimeout); rhTimers=[]; }
+// Short plucked tone at the note's real pitch, so the gallop can be heard
+function pluck(n,at){
+  const o=audio.createOscillator(),g=audio.createGain();
+  o.type="triangle"; o.frequency.value=440*Math.pow(2,(OPEN_MIDI[n.s]+n.fret-69)/12);
+  g.gain.setValueAtTime(.001,at); g.gain.exponentialRampToValueAtTime(.45,at+.005);
+  g.gain.exponentialRampToValueAtTime(.001,at+Math.min(.14,15/session.bpm*.9));
+  o.connect(g).connect(audio.destination); o.start(at); o.stop(at+.16);
+}
+// Scheduled on the audio clock: three sixteenths and a sixteenth rest on every beat
+function startGallop(){
+  click(false,0,true); ex=0;
+  const steps=skipSteps(); let k=0, next=audio.currentTime+.1;
+  const run=()=>{
+    while(next<audio.currentTime+.12){
+      const i=k++, n=steps[i%steps.length], at=next;
+      if(i%4===0) click(i%16===0,at);
+      if(!n.rest) pluck(n,at);
+      rhTimers.push(setTimeout(()=>{ ex=i; drawExercise(); },Math.max(0,(at-audio.currentTime)*1000)));
+      next+=15/session.bpm;
+    }
+    if(rhTimers.length>40) rhTimers.splice(0,20);
+  };
+  metro=setInterval(run,25); run();
+}
 function startMetro(){
-  clearInterval(metro); beat=0;
+  clearInterval(metro); rhTimers.forEach(clearTimeout); rhTimers=[]; beat=0;
+  if(ex!==null&&exIndex()===5) return startGallop();
   const n=ex===null?null:exIndex(), sub=n===null?1:subOf(n);
   if(n!==null) ex=0;
   const step=()=>{
