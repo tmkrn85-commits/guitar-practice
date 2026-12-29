@@ -494,7 +494,7 @@ function triadBox(){
 function isSkip(task){ return /^\s*string skipping\s*$/i.test(task); }
 function techList(){ return ["Picking","Rhythm"].flatMap(t=>(DATA[t]||[]).filter(i=>!isSkip(i.task)).map(i=>({tab:t,task:i.task,detail:i.detail||"",status:statusOf(t,i)}))); }
 function randomTech(){
-  if(Math.random()<.5) return "ex|"+rand(EXERCISES.length);
+  if(Math.random()<.5) return "ex|"+rand(6);
   const tab=pick(["Picking","Rhythm"]),it=weightedPick(tab,(DATA[tab]||[]).map(i=>i.task).filter(isSkip));
   return it?tab+"|"+it.task:"blend";
 }
@@ -507,34 +507,93 @@ const EXERCISES=[
   {name:"The Punisher",sub:4,text:"On each string pair, move one finger at a time across to the other string until all three have crossed. Take it slowly."},
   {name:"String Skipping",sub:4,text:"Skip a string: three fast notes, then a rest. Flip the shape and repeat, fingers 1-2 then 3-4. Bars 1 to 4 climb (inside string changes), bars 5 to 8 come back down (outside changes). Play it with a gallop: three sixteenths, then a sixteenth rest, one group per click. Groups alternate down-up-down and up-down-up. Use the rest to check your picking. Go slowly, and if it's too hard, try it on two adjacent strings first."}
 ];
-// String Skipping is played at the tab's fixed frets, not fitted to the scale. Strings: 5 = low E, 0 = high E.
+// String Skipping: the tab's pattern, with fingers 1-4 moved onto four scale notes per string. Strings: 6 = low B, 0 = high E.
 function skipSteps(){
+  const pcs=scaleNotes(session.scale.key,session.scale.name).map(x=>x.pc), base=grid(0)[5][0].fret%12%10;
+  const at=(s,finger)=>{ const out=[]; for(let f=base;out.length<finger;f++) if(pcs.includes((OPEN_MIDI[s]+f)%12)) out.push(f); return out[finger-1]; };
   const out=[];
   for(let bar=0;bar<8;bar++){
     const up=bar<4, a=up?5-bar:bar-4, b=up?a-2:a+2;
     const groups=up?[[a,1,b,2],[b,1,a,2],[a,3,b,4],[b,3,a,4]]:[[a,4,b,3],[b,4,a,3],[a,2,b,1],[b,2,a,1]];
     groups.forEach(([s1,f1,s2,f2],k)=>{
       const picks=k%2?["V","D","V"]:["D","V","D"];
-      [[s1,f1],[s1,f1],[s2,f2]].forEach(([s,fret],i)=>out.push({s,fret,pos:bar,pick:picks[i]}));
+      [[s1,f1],[s1,f1],[s2,f2]].forEach(([s,finger],i)=>out.push({s,fret:at(s,finger),pos:bar,pick:picks[i]}));
       out.push({rest:true,pos:bar});
     });
   }
   return out;
 }
+// Picking list from the sheet. "D" = downstroke, "V" = upstroke, p i m a = fingers.
+const PICKKINDS=[["down",/down/i,4],["up",/\bup/i,4],["economy",/economy/i,3],["finger",/finger/i,3],["thumb",/thumb/i,2],["cross",/cross/i,3],["sweep",/sweep/i,3],["hybrid",/hybrid/i,3],["medley",/medley/i,2]];
+const flip=p=>p==="D"?"V":"D";
+function runSteps(kind){
+  const g=grid(0), up=[];
+  for(let s=6;s>=0;s--) g[s].forEach(x=>up.push(x));
+  const path=up.concat(up.slice(0,-1).reverse());
+  let last="V";
+  return path.map((x,i)=>{
+    let pick=(i%2===0)===(kind!=="up")?"D":"V";
+    if(kind==="economy"){
+      const prev=path[i-1];
+      // A new string keeps the direction of travel: down toward the high strings, up on the way back
+      pick=!prev?"D":prev.s===x.s?flip(last):x.s<prev.s?"D":"V";
+      last=pick;
+    }
+    return {s:x.s,fret:x.fret,pos:Math.floor(i/16),pick};
+  });
+}
+// One note per string: each string takes the next chord tone above the one before
+function voicing(degree,top,count){
+  const n=scaleNotes(session.scale.key,PARENT[session.scale.name]||session.scale.name);
+  const tones=[0,2,4].map(k=>n[(degree+k)%7].pc);
+  let midi=OPEN_MIDI[5];
+  while(midi%12!==n[0].pc) midi++;
+  for(let d=0;d<degree;d++){ midi++; while(!n.some(x=>x.pc===midi%12)) midi++; }
+  while(midi<OPEN_MIDI[top]) midi+=12;
+  while(midi-OPEN_MIDI[top]>=12) midi-=12; // stay low enough to fit the fretboard
+  const out=[{s:top,fret:midi-OPEN_MIDI[top]}];
+  for(let s=top-1;out.length<count;s--){
+    midi++; while(!tones.includes(midi%12)||midi<OPEN_MIDI[s]) midi++;
+    out.push({s,fret:midi-OPEN_MIDI[s]});
+  }
+  return out;
+}
+function chordSteps(kind){
+  const out=[];
+  for(let d=0;d<8;d++){
+    const add=(note,pick,stack)=>out.push({s:note.s,fret:note.fret,pos:d,pick,stack});
+    if(kind==="sweep"){ const v=voicing(d,5,5); v.forEach(x=>add(x,"D")); v.slice(0,-1).reverse().forEach(x=>add(x,"V")); }
+    if(kind==="finger"){ const v=voicing(d,5,4); [0,1,2,3,2,1].forEach(k=>add(v[k],"pima"[k])); }
+    if(kind==="hybrid"){ const v=voicing(d,5,4); [[0,"D"],[1,"D"],[2,"m"],[3,"a"],[2,"m"],[1,"V"]].forEach(([k,p])=>add(v[k],p)); }
+    if(kind==="cross"){ const v=voicing(d,2,3); for(let i=0;i<12;i++) add(v[i%3],["D","V","D"][i%3]); }
+    if(kind==="thumb"){ const v=voicing(d,5,4); ["D","V","D","V"].forEach(p=>add(v[0],p,v)); }
+  }
+  return out;
+}
+function pickSteps(kind){
+  if(kind==="down"||kind==="up"||kind==="economy") return runSteps(kind);
+  if(kind==="medley") return ["down","up","economy","finger","thumb","skip","cross","sweep","hybrid"].flatMap((k,bar)=>
+    (k==="skip"?skipSteps():pickSteps(k)).filter(x=>x.pos===0).map(x=>Object.assign({},x,{pos:bar,part:k})));
+  return chordSteps(kind);
+}
+PICKKINDS.forEach(([kind,,sub])=>EXERCISES.push({kind,sub,name:"",text:""}));
 const CHROMA=["C","C#","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
-// The current bar of the tab, with pick strokes and the current note lit
-function skipTab(){
-  const steps=skipSteps(), i=(ex||0)%steps.length, bar=steps[i].pos, first=bar*16, W=640;
+// The current bar as tab, with pick strokes and the current note lit
+function barTab(steps){
+  const i=(ex||0)%steps.length, bar=steps[i].pos, first=steps.findIndex(x=>x.pos===bar);
+  const here=steps.filter(x=>x.pos===bar), total=steps[steps.length-1].pos+1, W=640;
   const y=s=>40+s*20, x=k=>48+k*36+Math.floor(k/4)*4;
   let g="";
-  [..."eBGDAE"].forEach((n,s)=>g+='<line x1="30" x2="'+(W-10)+'" y1="'+y(s)+'" y2="'+y(s)+'" stroke="#6b6054"/><text x="10" y="'+(y(s)+4)+'" font-size="12" fill="#b3a696">'+n+'</text>');
-  steps.slice(first,first+16).forEach((n,k)=>{
+  [..."eBGDAEB"].forEach((n,s)=>g+='<line x1="30" x2="'+(W-10)+'" y1="'+y(s)+'" y2="'+y(s)+'" stroke="#6b6054"/><text x="10" y="'+(y(s)+4)+'" font-size="12" fill="#b3a696">'+n+'</text>');
+  here.forEach((n,k)=>{
     const on=first+k===i, col=on?"#e0a458":"#f3ede4";
     if(n.rest){ g+='<text x="'+x(k)+'" y="'+(y(1)+14)+'" text-anchor="middle" font-size="11" fill="'+(on?"#e0a458":"#8a7d6d")+'">rest</text>'; return; }
-    g+='<text x="'+x(k)+'" y="18" text-anchor="middle" font-size="15" font-weight="700" fill="'+col+'">'+(n.pick==="D"?"⊓":"V")+'</text>'
-      +'<circle cx="'+x(k)+'" cy="'+y(n.s)+'" r="10" fill="'+(on?"#e0a458":"#221e1a")+'"/><text x="'+x(k)+'" y="'+(y(n.s)+5)+'" text-anchor="middle" font-size="14" font-weight="700" fill="'+(on?"#241a0c":"#f3ede4")+'">'+n.fret+'</text>';
+    g+='<text x="'+x(k)+'" y="18" text-anchor="middle" font-size="15" font-weight="700" fill="'+col+'">'+(n.pick==="D"?"⊓":n.pick)+'</text>';
+    (n.stack||[n]).forEach(d=>g+='<circle cx="'+x(k)+'" cy="'+y(d.s)+'" r="9.5" fill="'+(on?"#e0a458":"#221e1a")+'"/><text x="'+x(k)+'" y="'+(y(d.s)+5)+'" text-anchor="middle" font-size="13" font-weight="700" fill="'+(on?"#241a0c":"#f3ede4")+'">'+d.fret+'</text>');
   });
-  return '<p class="scalenotes">Bar '+(bar+1)+' of 8</p><div style="overflow-x:auto"><svg viewBox="0 0 '+W+' 156" style="width:100%;min-width:560px" role="img" aria-label="Tab for the current bar">'+g+'</svg></div>';
+  const part=here[0].part?" · "+here[0].part:"";
+  return '<p class="scalenotes">Bar '+(bar+1)+' of '+total+part+'</p><div style="overflow-x:auto"><svg viewBox="0 0 '+W+' 176" style="width:100%;min-width:560px" role="img" aria-label="Tab for the current bar with pick strokes">'+g+'</svg></div>'
+    +'<p class="scalenotes">⊓ downstroke, V upstroke, p i m a fingers</p>';
 }
 function grid(start){
   const notes=scaleNotes(session.scale.key,session.scale.name),pcs=notes.map(n=>n.pc);
@@ -569,6 +628,7 @@ function exerciseSteps(n){
   }
   if(n===3) [0,1].forEach(p=>{ const g=grid(p); (p?down:up).forEach(s=>add(g,(p?[2,1,2,1,0,1,2,1,0]:[0,1,0,1,2,1,0,1,2]).map(f=>[s,f]))); });
   if(n===5) return skipSteps();
+  if(n>5) return pickSteps(EXERCISES[n].kind);
   if(n===4){
     const g=grid(0);
     [6,5,4,3,2,1].forEach(l=>{ const h=l-1; for(let c=0;c<=3;c++) add(g,[0,1,2].map(f=>[f<c?h:l,f])); });
@@ -576,30 +636,34 @@ function exerciseSteps(n){
   }
   return out;
 }
-function exIndex(){ const m=/^ex\|(\d)$/.exec(session.tech||""); return m?+m[1]:null; }
+function exIndex(){
+  const tech=session.tech||"", m=/^ex\|(\d)$/.exec(tech); if(m) return +m[1];
+  if(!tech.startsWith("Picking|")) return null;
+  const hit=PICKKINDS.find(k=>k[1].test(tech.slice(8))); if(!hit) return null;
+  const n=EXERCISES.findIndex(e=>e.kind===hit[0]), item=techList().find(i=>keyFor(i.tab,i.task)===tech);
+  EXERCISES[n].name=item?item.task.trim():tech.slice(8).trim();
+  EXERCISES[n].text=esc(item&&item.detail||"No description in the sheet.");
+  return n;
+}
 function subOf(n){ return n===5?4:session.speed==="sub"?EXERCISES[n].sub:1; }
 function exNeck(n){
   const steps=exerciseSteps(n), i=(ex||0)%steps.length, cur=steps[i];
-  const here=steps.filter(x=>x.pos===cur.pos&&!x.rest);
-  const notes=scaleNotes(session.scale.key,session.scale.name);
-  if(n===5) return fretboard((s,f)=>{
-    const pc=(OPEN[s]+f)%12, note=notes.find(x=>x.pc===pc), label=note?note.name:CHROMA[pc];
-    if(cur.s===s&&cur.fret===f) return {root:true,label};
-    if(here.some(x=>x.s===s&&x.fret===f)) return {label};
-    return note&&{dim:true,label};
-  })+skipTab();
+  const all=x=>x.rest?[]:x.stack||[x];
+  const here=steps.filter(x=>x.pos===cur.pos).flatMap(all), now=all(cur);
+  const notes=scaleNotes(session.scale.key,PARENT[session.scale.name]&&n>5?PARENT[session.scale.name]:session.scale.name);
   return fretboard((s,f)=>{
     const note=notes.find(x=>x.pc===(OPEN[s]+f)%12); if(!note) return;
-    if(cur.s===s&&cur.fret===f) return {root:true,label:note.name};
+    if(now.some(x=>x.s===s&&x.fret===f)) return {root:true,label:note.name};
     return {dim:!here.some(x=>x.s===s&&x.fret===f),label:note.name};
-  });
+  })+(n>=5?barTab(steps):"");
 }
 function exStatus(n){
   const steps=exerciseSteps(n), len=steps.length, i=(ex||0)%len, cur=steps[i];
   if(cur.rest) return "Rest · check your pick direction";
   const up=cur.pick?cur.pick==="V":i%2;
+  const finger={p:"thumb (p)",i:"index (i)",m:"middle (m)",a:"ring (a)"}[cur.pick];
   const notes=steps.filter(x=>!x.rest).length, at=steps.slice(0,i+1).filter(x=>!x.rest).length;
-  return "Note "+at+" of "+notes+" · "+(up?"↑ upstroke":"↓ downstroke");
+  return "Note "+at+" of "+notes+" · "+(finger||(up?"↑ upstroke":"↓ downstroke"));
 }
 function exBody(n){
   return '<p class="blendtext">'+EXERCISES[n].text+'</p><div class="scalectl">'
@@ -726,7 +790,7 @@ function techBox(){
   if(/^Picking\|\s*string skipping/i.test(session.tech||"")) session.tech="ex|5";
   const list=techList(), cur=list.find(i=>keyFor(i.tab,i.task)===session.tech);
   let options=["Picking","Rhythm"].map(t=>'<optgroup label="'+t+'">'+opts(list.filter(i=>i.tab===t).map(i=>[keyFor(t,i.task),i.task]),session.tech)+'</optgroup>').join("");
-  options='<optgroup label="Picking speed exercises">'+opts(EXERCISES.map((e,i)=>["ex|"+i,e.name]),session.tech)+'</optgroup>'+options;
+  options='<optgroup label="Picking speed exercises">'+opts(EXERCISES.slice(0,6).map((e,i)=>["ex|"+i,e.name]),session.tech)+'</optgroup>'+options;
   options+=opts([["blend","Combine them"]],session.tech);
   let body;
   if(exIndex()!==null){
