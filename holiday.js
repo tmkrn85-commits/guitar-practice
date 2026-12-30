@@ -22,15 +22,29 @@ html[data-theme=jazz]${pal('#2a0f1a','rgba(59,24,38,.8)','#e3bd72','#8c2f45','#8
 #hd-scene{bottom:0;width:100%;height:170px}
 #hd-top{top:64px;width:100%;height:50px}
 body{padding-bottom:110px}
-.wk{position:fixed;bottom:4px;left:0;width:150px;height:80px;pointer-events:none;z-index:15}
-.wa{transform:translateX(12vw);animation:go 22s linear infinite}
-.wb{transform:translateX(70vw);animation:back 22s linear 11s infinite backwards}
-.l{transform-box:fill-box;transform-origin:top;animation:step .5s ease-in-out infinite alternate}
+.wk{position:fixed;bottom:4px;left:0;width:180px;height:96px;pointer-events:none;z-index:-1;overflow:visible}
+.wk g,.wk rect,.wk ellipse,.wk path{transform-box:fill-box}
+.l{transform-origin:top;animation:step var(--d,.8s) ease-in-out infinite alternate}
 .r{animation-direction:alternate-reverse}
-@keyframes go{0%{transform:translateX(-200px)}60%,100%{transform:translateX(100vw)}}
-@keyframes back{0%{transform:translateX(100vw)}60%,100%{transform:translateX(-200px)}}
-@keyframes step{from{transform:rotate(-22deg)}to{transform:rotate(22deg)}}
-@media (prefers-reduced-motion:reduce){.wk,.l{animation:none}}`;
+.g-man{animation:stroll .8s ease-in-out infinite alternate}
+.g-dog{animation:trot .35s ease-in-out infinite alternate}
+.g-fox{transform-origin:bottom;animation:prowl 1.6s ease-in-out infinite}
+.g-pen{transform-origin:bottom;animation:waddle .7s ease-in-out infinite alternate}
+.g-hare{transform-origin:center;animation:bound 1.1s ease-in-out infinite}
+.g-bear{transform-origin:bottom;animation:lumber 1.3s ease-in-out infinite alternate}
+.g-puf{animation:flutter 1.8s ease-in-out infinite alternate}
+.wing{transform-origin:right center;animation:flap .22s linear infinite alternate}
+.tail{transform-origin:right bottom;animation:wag .3s ease-in-out infinite alternate}
+@keyframes step{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
+@keyframes stroll{to{transform:translateY(-2px)}}
+@keyframes trot{to{transform:translateY(-4px)}}
+@keyframes prowl{0%,60%,100%{transform:none}30%{transform:translateY(-3px) rotate(-3deg)}80%{transform:scaleY(.93)}}
+@keyframes waddle{from{transform:rotate(-11deg)}to{transform:rotate(11deg)}}
+@keyframes bound{0%,100%{transform:none}20%{transform:translateY(-6px) rotate(-12deg)}50%{transform:translateY(-30px)}80%{transform:translateY(-6px) rotate(12deg)}}
+@keyframes lumber{from{transform:translateY(0) rotate(-2.5deg)}to{transform:translateY(-3px) rotate(2.5deg)}}
+@keyframes flutter{from{transform:translateY(-8px)}to{transform:translateY(-34px)}}
+@keyframes wag{from{transform:rotate(-18deg)}to{transform:rotate(18deg)}}
+@keyframes flap{from{transform:rotate(35deg)}to{transform:rotate(-40deg)}}`;
 document.head.append(css);
 
 const c=(x,y,r,f,o=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" opacity="${o}"/>`;
@@ -55,11 +69,47 @@ function scene(t){
   return svg('hd-scene','0 0 1200 170','xMidYMax slice',s)+svg('hd-top','0 0 1200 50','xMidYMin slice',top);
 }
 const leg=(x,y,h,f,r='')=>`<rect class="l ${r}" x="${x}" y="${y}" width="6" height="${h}" rx="3" fill="${f}"/>`;
-const person=leg(22,68,22,'#5b6b8c')+leg(34,68,22,'#465472','r')+'<rect x="16" y="38" width="30" height="36" rx="13" fill="#d9554a"/><circle cx="31" cy="26" r="15" fill="#f4c9a3"/><path d="M15 23Q18 4 31 5Q45 4 47 23Z" fill="#3f8558"/><circle cx="31" cy="4" r="5" fill="#fff"/><circle cx="37" cy="27" r="2" fill="#222"/><rect x="18" y="37" width="28" height="8" rx="4" fill="#f2c14e"/>';
-const dog=leg(78,72,18,'#a8713f')+leg(100,72,18,'#a8713f','r')+'<path d="M42 54Q75 40 104 63" stroke="#f3ede4" stroke-width="1.5" fill="none"/><rect x="72" y="60" width="40" height="20" rx="10" fill="#c98d52"/><circle cx="114" cy="56" r="13" fill="#c98d52"/><ellipse cx="107" cy="52" rx="5" ry="11" fill="#8a5a30"/><circle cx="119" cy="53" r="2" fill="#222"/><circle cx="127" cy="59" r="3" fill="#222"/><path d="M75 65Q62 58 64 46" stroke="#c98d52" stroke-width="6" fill="none" stroke-linecap="round"/>';
-const fox=leg(38,70,20,'#8c3f1c')+leg(62,70,20,'#8c3f1c','r')+'<path d="M76 68Q112 76 108 46Q96 62 74 58Z" fill="#e8762d"/><ellipse cx="54" cy="67" rx="26" ry="13" fill="#e8762d"/><path d="M8 62L24 46L22 30L34 44L44 32V62Q32 74 8 62Z" fill="#e8762d"/><circle cx="28" cy="54" r="2" fill="#222"/><circle cx="9" cy="62" r="3" fill="#222"/>';
-const penguin=leg(143,80,10,'#f2a53c')+leg(155,80,10,'#f2a53c','r')+'<ellipse cx="152" cy="64" rx="17" ry="23" fill="#2b3142" stroke="#c9d4e6"/><ellipse cx="148" cy="68" rx="10" ry="16" fill="#fff"/><circle cx="146" cy="52" r="2" fill="#222"/><path d="M138 57l-10 4l11 3Z" fill="#f2a53c"/>';
-const walker=(k,b)=>`<svg class="wk ${k}" aria-hidden="true" viewBox="0 0 180 96">${b}</svg>`;
+const el=(x,y,rx,ry,f,x2='')=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${x2}/>`;
+const path=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`;
+const grp=(k,b)=>`<g class="${k}">${b}</g>`;
+const person=grp('g-man',leg(38,66,26,'#1f4d36')+leg(48,66,26,'#173d2a','r')
+  +path('M36 36h20l6 34H30Z','#2e7d4f')+path('M37 36h18v7H37Z','#c62f36')+path('M50 40l5 18h-7l-3-17Z','#c62f36')
+  +c(46,24,11,'#f0c4a0')+path('M34 22Q36 7 47 8Q58 8 58 21Z','#b8262f')+path('M34 19h24v5H34Z','#2e7d4f')+c(36,9,4,'#fff')+c(51,25,1.6,'#222'));
+const rim='stroke="#8d93a8" stroke-width="1"';
+const dog=grp('g-dog',`<g style="--d:.35s">${leg(92,76,16,'#15151a')+leg(99,76,16,'#2a2a32','r')+leg(114,76,16,'#2a2a32','r')+leg(121,76,16,'#15151a')}</g>`
+  +path('M94 73Q82 68 80 58','none','class="tail" stroke="#22222a" stroke-width="5" stroke-linecap="round"')
+  +el(108,74,19,9,'#1b1b21',rim)+el(120,76,5,6,'#eee')+c(128,62,9,'#1b1b21')+el(136,65,6,4,'#1b1b21',rim)+el(123,62,4,8,'#08080b',rim)+c(131,60,1.5,'#fff')+c(141,64,2,'#000'))
+  +path('M56 52Q85 45 123 68','none','stroke="#c62f36" stroke-width="1.5"');
+const fox=grp('g-fox',`<g style="--d:.5s">${leg(62,70,22,'#8c3f1c')+leg(72,70,22,'#5e2a12','r')+leg(96,70,22,'#5e2a12','r')+leg(106,70,22,'#8c3f1c')}</g>`
+  +path('M62 66Q24 78 28 46Q42 62 66 58Z','#e8762d')+path('M28 46Q27 56 32 62L37 55Z','#fff')
+  +el(84,67,27,12,'#e8762d')+path('M100 62V34L110 47L122 45L124 32L128 52L142 63Q122 74 100 62Z','#e8762d')+c(120,54,2,'#222')+c(141,63,3,'#222'));
+const penguin=grp('g-pen',`<g style="--d:.7s">${leg(80,80,11,'#f2a53c')+leg(94,80,11,'#f2a53c','r')}</g>`
+  +el(90,62,17,24,'#232838',rim)+el(95,66,10,17,'#fff')+c(97,49,2,'#222')+path('M105 52l12 4l-12 4Z','#f2a53c')+el(76,64,4,14,'#232838',rim));
+const hare=grp('g-hare',`<g style="--d:.55s">${leg(68,72,20,'#dfe6ee')+leg(106,74,18,'#dfe6ee','r')}</g>`
+  +c(60,64,6,'#fff')+el(84,68,24,14,'#f6f9fc')+el(74,73,13,11,'#e8eef5')+el(101,34,4,15,'#f6f9fc','transform="rotate(-14 101 48)"')+el(110,33,4,16,'#f6f9fc')+path('M110 22v18','none','stroke="#e8a5b0" stroke-width="2"')
+  +c(108,55,12,'#f6f9fc')+c(113,52,2,'#222')+c(120,57,2,'#c9707f'));
+const bear=grp('g-bear',`<g style="--d:1.3s">${[[44,'#cfd8e3',''],[60,'#eef2f6','r'],[100,'#cfd8e3','r'],[116,'#eef2f6','']].map(([x,f,r])=>`<rect class="l ${r}" x="${x}" y="62" width="14" height="32" rx="6" fill="${f}"/>`).join('')}</g>`
+  +el(82,55,46,25,'#eef2f6')+c(58,50,21,'#eef2f6')+el(126,48,19,15,'#eef2f6')+el(144,54,11,8,'#eef2f6')+c(118,34,5,'#dbe3ec')+c(132,45,2,'#222')+c(154,53,3.5,'#222'));
+const puffin=(x,y,delay)=>`<g transform="translate(${x} ${y})"><g class="g-puf" style="animation-delay:-${delay}s">`
+  +el(20,20,15,11,'#232838',rim)+el(23,24,10,7,'#fff')+c(32,13,8,'#232838')+el(34,14,5,4.5,'#fff')+c(34,12,1.5,'#222')
+  +path('M38 10L50 16L38 20Z','#f26b2c')+path('M38 11v8','none','stroke="#f2c14e" stroke-width="2"')
+  +el(14,30,5,2,'#f26b2c')+el(10,14,13,5,'#3a4156',`class="wing" ${rim}`)+`</g></g>`;
+const puffins=puffin(20,44,0)+puffin(72,24,.7)+puffin(120,48,1.2);
+
+// One visit at a time, so the fox and penguin never share the screen. Speeds are pixels per second.
+const CAST=[{art:person+dog,v:38},{art:fox,v:60},{art:penguin,v:22},{art:hare,v:70},{art:bear,v:26},{art:puffins,v:55}];
+let visitor=null, wait=0, queue=[], prev=null;
+function stopVisits(){ clearTimeout(wait); if(visitor) visitor.remove(); visitor=null; }
+function planVisit(first){ wait=setTimeout(visit,first?2000+Math.random()*6000:8000+Math.random()*37000); }
+function visit(){
+  if(!queue.length){ queue=[...CAST].sort(()=>Math.random()-.5); if(queue[queue.length-1]===prev) queue.reverse(); }
+  const who=prev=queue.pop(), right=Math.random()<.5, from=right?-200:innerWidth+20, to=right?innerWidth+20:-200;
+  const t=document.createElement('template');
+  t.innerHTML=`<svg class="wk" aria-hidden="true" viewBox="0 0 180 96"><g${right?'':' transform="matrix(-1 0 0 1 180 0)" style="transform-box:view-box"'}>${who.art}</g></svg>`;
+  visitor=t.content.firstChild; document.body.append(visitor);
+  visitor.animate([{transform:`translateX(${from}px)`},{transform:`translateX(${to}px)`}],{duration:Math.abs(to-from)/who.v*1000,fill:'both'})
+    .onfinish=()=>{stopVisits(); planVisit()};
+}
 
 const cv=document.createElement('canvas'); cv.id='hd-fx'; cv.className='hd'; cv.setAttribute('aria-hidden','true');
 const layer=document.createElement('div'); document.body.append(cv,layer);
@@ -94,7 +144,8 @@ const btns=[['snow','Snow'],['fire','Fireworks'],['walk','Visitors']].map(([k,la
 function apply(){
   const on=cfg.theme!=='off';
   root.dataset.theme=on?cfg.theme:BASE; sel.value=cfg.theme;
-  layer.innerHTML=on?scene(cfg.theme)+(cfg.walk?walker('wa',person+dog)+walker('wb',fox+penguin):''):'';
+  layer.innerHTML=on?scene(cfg.theme):'';
+  stopVisits(); if(on&&cfg.walk&&!still.matches) planVisit(true);
   for(const [b,k,label] of btns){ b.textContent=label+(cfg[k]?' on':' off'); b.setAttribute('aria-pressed',cfg[k]); b.hidden=!on; }
 }
 sel.onchange=()=>{cfg.theme=sel.value; defaults(); apply()};
