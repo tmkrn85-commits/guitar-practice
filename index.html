@@ -447,7 +447,7 @@ function chord(deg,quality){
   }
   return {tones,title:tones[0].name+" "+q};
 }
-function voicing(tones,set,inv){
+function triadVoicing(tones,set,inv){
   const strings=[set+2,set+1,set]; // low to high
   let prev=0;
   const out=strings.map((s,k)=>{
@@ -460,6 +460,8 @@ function voicing(tones,set,inv){
   while(out.some(d=>d.fret<0)) out.forEach(d=>d.fret+=12);
   return out;
 }
+// Scale degrees for the Triads card cadences
+const CADENCES=[[1,4,5,1],[2,5,1,1],[1,6,2,5],[3,6,2,5],[1,5,6,4],[1,6,4,5],[4,5,3,6]];
 function triadCadence(){
   const tr=session.triad;
   if(!CADENCES[tr.cad]) tr.cad=rand(CADENCES.length);
@@ -470,7 +472,7 @@ function newTriadCadence(){
   while(session.triad.cad===old) session.triad.cad=rand(CADENCES.length);
 }
 function triadBox(){
-  const tr=session.triad,prog=triadCadence(),step=playing===null?null:playing%prog.length,deg=step===null?tr.deg:prog[step]-1,c=chord(deg,tr.quality),v=voicing(c.tones,+tr.set,+tr.inv);
+  const tr=session.triad,prog=triadCadence(),step=playing===null?null:playing%prog.length,deg=step===null?tr.deg:prog[step]-1,c=chord(deg,tr.quality),v=triadVoicing(c.tones,+tr.set,+tr.inv);
   const scale=scaleNotes(session.scale.key,session.scale.name);
   const degrees=[0,1,2,3,4,5,6].map(d=>[d,(d+1)+" · "+chord(d,"scale").title]);
   const apply=session.apply;
