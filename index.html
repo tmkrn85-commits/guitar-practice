@@ -166,6 +166,15 @@ header.top{
 .chordcard.on{border-color:var(--amber);box-shadow:0 0 18px -4px var(--amber)}
 .chordcard svg{width:100%;height:auto;display:block}
 .chordcard p{margin:4px 0;font-size:13px}
+.sygrid{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
+.sybeat{flex:1;min-width:150px;display:flex;gap:4px}
+.sycell{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;border:2px solid var(--line);border-radius:10px;background:#1b1815;color:var(--muted)}
+.sycell b{font-size:20px}
+.sycell i{font-style:normal;font-size:26px;line-height:1;opacity:.35}
+.sycell small{font-size:10px;letter-spacing:.05em}
+.sycell.hit{background:var(--amber);border-color:var(--amber);color:#241a0c}
+.sycell.hit i{opacity:1}
+.sycell.on{border-color:#fff;box-shadow:0 0 0 3px #fff}
 .drills{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
 .drills button{flex:1;min-width:150px;text-align:left;font-size:12px;color:var(--muted)}
 .drills button b{display:block;font-size:13px;color:var(--text)}
@@ -521,10 +530,12 @@ function triadBox(){
     +'</div>';
 }
 function isSkip(task){ return /^\s*string skipping\s*$/i.test(task); }
-function techList(){ return ["Picking","Rhythm"].flatMap(t=>(DATA[t]||[]).filter(i=>!isSkip(i.task)).map(i=>({tab:t,task:i.task,detail:i.detail||"",status:statusOf(t,i)}))); }
+function isSync(task){ return /^\s*syncopation\s*$/i.test(task); }
+function hiddenTech(tab,task){ return isSkip(task)||(tab==="Rhythm"&&!isSync(task)); }
+function techList(){ return ["Picking","Rhythm"].flatMap(t=>(DATA[t]||[]).filter(i=>!hiddenTech(t,i.task)).map(i=>({tab:t,task:i.task,detail:i.detail||"",status:statusOf(t,i)}))); }
 function randomTech(){
   if(Math.random()<.5) return "ex|"+rand(6);
-  const tab=pick(["Picking","Rhythm"]),it=weightedPick(tab,(DATA[tab]||[]).map(i=>i.task).filter(isSkip));
+  const tab=pick(["Picking","Rhythm"]),it=weightedPick(tab,(DATA[tab]||[]).map(i=>i.task).filter(x=>hiddenTech(tab,x)));
   return it?tab+"|"+it.task:"blend";
 }
 // Picking speed exercises (Ben Eller), adapted to three scale notes per string. Strings: 6 = low B, 0 = high E.
@@ -829,7 +840,59 @@ function chordBox(){
     +'<button class="btn small" data-cadplay>'+(cad===null?"Play progression":"Stop progression")+'</button></div>'
     +'<p class="scalenotes">Key of '+esc(t.name+(p[3]==="min"?" minor":" major"))+'. '+p[5]+' Orange dots are roots. Each chord lasts one bar.</p><div class="chordrow">'+cards+'</div></div>';
 }
+// Syncopation counter. x = strum, . = miss the strings but keep the arm moving
+const SYNCS=[
+  {name:"1. On the beat",sub:2,hits:"x.x.x.x.",tip:"Start here. Strum on each click and miss on every &."},
+  {name:"2. Off-beats only",sub:2,hits:".x.x.x.x",tip:"Miss on the click and strum up on every &."},
+  {name:"3. Charleston",sub:2,hits:"x..x....",tip:"Strum on 1 and the & of 2, then wait."},
+  {name:"4. Funk drill",sub:2,hits:"x..x.xx.",tip:"1, the & of 2, the & of 3 and beat 4. Keep every hit short and sharp."},
+  {name:"5. Three-three-two",sub:2,hits:"x..x..x.",tip:"Strum on 1, the & of 2 and beat 4."},
+  {name:"6. Sixteenth funk",sub:4,hits:"x..x..x...x.x...",tip:"Sixteenth notes: down on the numbers and &, up on e and a."}
+];
+function syncPat(){ return SYNCS[session.sync]||SYNCS[0]; }
+function syncLabel(i,sub){ const b=Math.floor(i/sub)+1; return sub===2?[b,"&"][i%2]:[b,"e","&","a"][i%4]; }
+// sy is the current step; negative steps are the one-bar count-in
+function syncGrid(){
+  const p=syncPat(), cur=sy===null||sy<0?null:sy%p.hits.length;
+  const beats=[0,1,2,3].map(b=>'<div class="sybeat">'+[...p.hits.slice(b*p.sub,(b+1)*p.sub)].map((h,k)=>{
+    const i=b*p.sub+k;
+    return '<div class="sycell'+(h==="x"?" hit":"")+(cur===i?" on":"")+'"><b>'+syncLabel(i,p.sub)+'</b><i>'+(i%2?"↑":"↓")+'</i><small>'+(h==="x"?"HIT":"miss")+'</small></div>';
+  }).join("")+'</div>').join("");
+  const status=sy===null?"Press start. You get a one-bar count-in.":sy<0?"Count-in: "+(Math.floor((sy+4*p.sub)/p.sub)+1):"Play: strum only on HIT.";
+  return '<p class="scalenotes">'+status+'</p><div class="sygrid">'+beats+'</div>';
+}
+function syncBox(){
+  return '<div class="scalectl"><label>Pattern<select data-f="sync">'+opts(SYNCS.map((p,i)=>[i,p.name]),session.sync||0)+'</select></label>'
+    +'<button class="btn small primary" data-syplay>'+(sy===null?"Start counting":"Stop counting")+'</button>'
+    +'<button class="btn small" data-syguide aria-pressed="'+!!session.syGuide+'">Guide sound: '+(session.syGuide?"on":"off")+'</button></div>'
+    +'<p class="blendtext">'+syncPat().tip+'</p><div id="sygrid">'+syncGrid()+'</div>';
+}
+function strumSound(at){
+  const o=audio.createOscillator(),g=audio.createGain();
+  o.type="triangle"; o.frequency.value=330;
+  g.gain.setValueAtTime(.4,at); g.gain.exponentialRampToValueAtTime(.001,at+.08);
+  o.connect(g).connect(audio.destination); o.start(at); o.stop(at+.09);
+}
+// The click stays on the beat; the grid moves through the subdivisions
+function startSync(){
+  stopMetro(); click(false,0,true);
+  const p=syncPat(); let k=-4*p.sub, next=audio.currentTime+.1; sy=k;
+  const run=()=>{
+    while(next<audio.currentTime+.12){
+      const i=k++, at=next, pos=((i%p.hits.length)+p.hits.length)%p.hits.length;
+      if(pos%p.sub===0) click(pos===0,at);
+      if(i>=0&&session.syGuide&&p.hits[pos]==="x") strumSound(at);
+      rhTimers.push(setTimeout(()=>{ sy=i; const box=document.getElementById("sygrid"); if(box) box.innerHTML=syncGrid(); },Math.max(0,(at-audio.currentTime)*1000)));
+      next+=60/session.bpm/p.sub;
+    }
+    if(rhTimers.length>40) rhTimers.splice(0,20);
+  };
+  metro=setInterval(run,25); run();
+}
 function techBox(){
+  if(/^Rhythm\|/.test(session.tech||"")&&!isSync(session.tech.slice(7))){
+    const s=techList().find(i=>i.tab==="Rhythm"); session.tech=s?keyFor(s.tab,s.task):"blend";
+  }
   if(/^Picking\|\s*string skipping/i.test(session.tech||"")) session.tech="ex|5";
   const list=techList(), cur=list.find(i=>keyFor(i.tab,i.task)===session.tech);
   let options=["Picking","Rhythm"].map(t=>'<optgroup label="'+t+'">'+opts(list.filter(i=>i.tab===t).map(i=>[keyFor(t,i.task),i.task]),session.tech)+'</optgroup>').join("");
@@ -838,6 +901,8 @@ function techBox(){
   let body;
   if(exIndex()!==null){
     body=exBody(exIndex());
+  }else if(cur&&cur.tab==="Rhythm"){
+    body=syncBox();
   }else if(cur){
     body='<p class="blendtext">'+esc(cur.detail||"No description in the sheet.")+'</p>';
   }else{
@@ -957,7 +1022,7 @@ function startShuffle(){
 }
 
 function reshuffleBlock(id){
-  if(ex!==null||rh!==null||cad!==null) stopMetro();
+  if(ex!==null||rh!==null||cad!==null||sy!==null) stopMetro();
   if(id==="tech"){ session.tech=randomTech(); }
   else if(id==="chords"){ session.prog=pick(PROGS.filter(p=>p[0]!==curProg()[0]))[0]; }
   else if(id==="rhythm"){ session.drill=rand(5); }
@@ -972,7 +1037,7 @@ function tickAll(){
   const m=document.querySelector('[data-metro]');
   if(m) m.textContent=metro?"Stop metronome":"Metronome";
 }
-let audio=null,metro=null,beat=0,playing=null,ex=null,rh=null,cad=null,rhTimers=[];
+let audio=null,metro=null,beat=0,playing=null,ex=null,rh=null,cad=null,sy=null,rhTimers=[];
 function click(accent,at,silent){
   audio=audio||new (window.AudioContext||window.webkitAudioContext)();
   audio.resume();
@@ -993,7 +1058,7 @@ function pulse(accent){
   document.body.animate([{opacity:accent?.95:.78,scale:accent?1.16:1.08},{opacity:.55,scale:1}],
     {duration:Math.min(600,60000/session.bpm),easing:"ease-out",pseudoElement:"::before"});
 }
-function stopMetro(){ document.documentElement.style.removeProperty("--hue"); clearInterval(metro); metro=null; playing=null; ex=null; rh=null; cad=null; rhTimers.forEach(clearTimeout); rhTimers=[]; }
+function stopMetro(){ document.documentElement.style.removeProperty("--hue"); clearInterval(metro); metro=null; playing=null; ex=null; rh=null; cad=null; sy=null; rhTimers.forEach(clearTimeout); rhTimers=[]; }
 // Short plucked tone at the note's real pitch, so the gallop can be heard
 function pluck(n,at){
   const o=audio.createOscillator(),g=audio.createGain();
@@ -1096,12 +1161,13 @@ document.getElementById("shuffleBtn").addEventListener("click", startShuffle);
 document.addEventListener("change", e=>{
   const f=e.target.dataset.f; if(!f||!session) return;
   const v=e.target.value;
-  if((ex!==null||rh!==null||cad!==null||playing!==null)&&f!=="bpm") stopMetro();
+  if((ex!==null||rh!==null||cad!==null||playing!==null||sy!==null)&&f!=="bpm") stopMetro();
   if(f==="speed") session.speed=v;
   else if(f==="key"||f==="name"||f==="show") session.scale[f]=v;
-  else if(f==="bpm"){ session.bpm=Math.min(220,Math.max(40,+v||80)); if(rh!==null) startRhythm(); else if(metro) startMetro(); }
+  else if(f==="bpm"){ session.bpm=Math.min(220,Math.max(40,+v||80)); if(rh!==null) startRhythm(); else if(sy!==null) startSync(); else if(metro) startMetro(); }
   else if(f==="tech") session.tech=v;
   else if(f==="drill") session.drill=+v;
+  else if(f==="sync") session.sync=+v;
   else if(f==="prog"||f==="chordStyle") session[f]=v;
   else session.triad[f]=f==="quality"?v:+v;
   saveSession(); renderSession();
@@ -1110,9 +1176,11 @@ document.addEventListener("click", e=>{
   const b=e.target.closest("button"); if(!b) return;
   const d=b.dataset;
   if("explay" in d){ if(ex===null){ stopMetro(); ex=0; startMetro(); } else stopMetro(); renderSession(); }
+  else if("syplay" in d){ if(sy===null) startSync(); else stopMetro(); renderSession(); }
+  else if("syguide" in d){ session.syGuide=!session.syGuide; saveSession(); renderSession(); }
   else if("drill" in d){ const on=rh!==null; stopMetro(); session.drill=+d.drill; saveSession(); if(on) startRhythm(); renderSession(); }
   else if("rhplay" in d){ if(rh===null) startRhythm(); else stopMetro(); renderSession(); }
-  else if("slide" in d){ if(ex!==null||rh!==null||cad!==null) stopMetro(); session.slide=(slide()+1)%BLOCKS.length; saveSession(); renderSession(); document.querySelector("[data-slide]").focus(); }
+  else if("slide" in d){ if(ex!==null||rh!==null||cad!==null||sy!==null) stopMetro(); session.slide=(slide()+1)%BLOCKS.length; saveSession(); renderSession(); document.querySelector("[data-slide]").focus(); }
   else if(d.reshuffle) reshuffleBlock(d.reshuffle);
   else if("combo" in d){ session.blend++; saveSession(); renderSession(); }
   else if("metro" in d){ if(metro) stopMetro(); else startMetro(); renderSession(); }
