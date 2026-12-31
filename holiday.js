@@ -1,17 +1,15 @@
-// Holiday themes for Guitar Practice. To remove: delete the holiday.js <script> line in index.html.
+// Holiday themes for the practice site. To remove: delete the holiday.js <script> line in index.html.
 (()=>{
 const root=document.documentElement, still=matchMedia('(prefers-reduced-motion: reduce)');
-const BASE=root.dataset.theme||'vapor';
-const THEMES={cabin:'Snowbound cabin',midnight:'Midnight fireworks',jazz:'New Year’s jazz club',off:'Original'};
 // A random holiday theme on every page load, never the same one twice in a row
-let last_, saved={};
-try{last_=localStorage.getItem('gp_holiday_last'); saved=JSON.parse(localStorage.getItem('gp_holiday_v2'))||{}}catch(e){}
+let last_;
+try{last_=localStorage.getItem('gp_holiday_last')}catch(e){}
 const pool=['cabin','midnight','jazz'].filter(k=>k!==last_);
 const cfg={theme:pool[Math.random()*pool.length|0]};
 try{localStorage.setItem('gp_holiday_last',cfg.theme)}catch(e){}
-// Snow and visitors start on, fireworks start on for Midnight only, unless you have used the buttons
-function defaults(){ Object.assign(cfg,{snow:true,fire:cfg.theme==='midnight',walk:true},saved); }
-defaults();
+// Snow, fireworks and visitors are also random on each load, with at least one of them on
+const mix=1+(Math.random()*7|0);
+Object.assign(cfg,{snow:!!(mix&1),fire:!!(mix&2),walk:!!(mix&4)});
 const pal=(bg,card,a,c1,c2,c3)=>`{--bg:${bg};--card:${card};--card2:rgba(255,255,255,.1);--line:rgba(255,255,255,.2);--text:#fbf7ef;--muted:#d5d3e2;--dim:#aeabc4;--amber:${a};--amber2:${a};--c1:${c1};--c2:${c2};--c3:${c3};--speed:30s}`;
 const css=document.createElement('style');
 css.textContent=`html[data-theme=cabin]${pal('#10203a','rgba(24,43,75,.8)','#ffc766','#2b5c8f','#1f6b5c','#4a5a9a')}
@@ -119,10 +117,10 @@ const flakes=Array.from({length:140},()=>({x:Math.random(),y:Math.random(),r:.8+
 let last=0;
 function frame(t){
   const dt=Math.min(.05,(t-last)/1000||0); last=t; g.clearRect(0,0,W,H);
-  const on=cfg.theme!=='off', move=!still.matches;
-  if(on&&cfg.snow){ g.fillStyle='rgba(238,244,251,.7)';
+  const move=!still.matches;
+  if(cfg.snow){ g.fillStyle='rgba(238,244,251,.7)';
     for(const f of flakes){ if(move) f.y=(f.y+dt*f.r*.025)%1; g.beginPath(); g.arc(f.x*W+Math.sin(t/1500+f.r*9)*12,f.y*H,f.r,0,7); g.fill(); } }
-  if(on&&cfg.fire&&move){
+  if(cfg.fire&&move){
     if(t>next){ next=t+900+Math.random()*1200; const x=Math.random()*W,y=H*(.1+Math.random()*.4),col=['#f2c14e','#e8e4ff','#7fd1e0','#ff71ce'][Math.random()*4|0];
       for(let i=0;i<40;i++){const a=i/40*6.283,v=60+Math.random()*70; sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1.4,col});} }
     sparks=sparks.filter(p=>(p.life-=dt)>0);
@@ -133,21 +131,7 @@ function frame(t){
 }
 requestAnimationFrame(frame);
 
-const bar=document.querySelector('.topinner');
-const sel=document.createElement('select'); sel.className='btn'; sel.setAttribute('aria-label','Choose theme');
-sel.innerHTML=Object.entries(THEMES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
-bar.append(sel);
-const btns=[['snow','Snow'],['fire','Fireworks'],['walk','Visitors']].map(([k,label])=>{
-  const b=document.createElement('button'); b.className='btn'; b.type='button';
-  b.onclick=()=>{cfg[k]=saved[k]=!cfg[k]; try{localStorage.setItem('gp_holiday_v2',JSON.stringify(saved))}catch(e){} apply()}; bar.append(b); return [b,k,label];
-});
-function apply(){
-  const on=cfg.theme!=='off';
-  root.dataset.theme=on?cfg.theme:BASE; sel.value=cfg.theme;
-  layer.innerHTML=on?scene(cfg.theme):'';
-  stopVisits(); if(on&&cfg.walk&&!still.matches) planVisit(true);
-  for(const [b,k,label] of btns){ b.textContent=label+(cfg[k]?' on':' off'); b.setAttribute('aria-pressed',cfg[k]); b.hidden=!on; }
-}
-sel.onchange=()=>{cfg.theme=sel.value; defaults(); apply()};
-apply();
+root.dataset.theme=cfg.theme;
+layer.innerHTML=scene(cfg.theme);
+if(cfg.walk&&!still.matches) planVisit(true);
 })();
