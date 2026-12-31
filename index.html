@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Guitar Practice</title>
+<title>Play something. Why don’t you??</title>
 <style>
 :root{
   --bg:#151311; --bg2:#1d1a17; --card:#221e1a; --card2:#2a251f;
@@ -192,13 +192,41 @@ svg [fill="#e0a458"]{fill:var(--amber)}svg [stroke="#e0a458"]{stroke:var(--amber
 button:focus-visible,select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){body::before{animation:none!important}}
 body::before{filter:hue-rotate(var(--hue,0deg));transition:filter .25s}
+/* Sliding site name: 75s loop = 5s slide in, 60s on screen with gentle shear sways, 5s slide out, 5s away */
+header.top{overflow:hidden}
+.topinner .brand{min-width:min(100%,22rem)}
+.topinner .brand h1{white-space:nowrap;display:inline-block;pointer-events:none;animation:marquee 75s linear infinite}
+.topinner .btn{position:relative;z-index:1}
+html .topinner .brand h1{font-size:clamp(16px,5.3vw,24px)}
+@keyframes marquee{
+  0%{transform:translateX(100vw);animation-timing-function:cubic-bezier(.2,.7,.3,1)}
+  6.667%,20%{transform:none;animation-timing-function:ease-in-out}
+  21%{transform:translateX(8px) skewX(-8deg);animation-timing-function:ease-in-out}
+  22%{transform:translateX(-8px) skewX(8deg);animation-timing-function:ease-in-out}
+  23%{transform:translateX(3px) skewX(-3deg);animation-timing-function:ease-in-out}
+  24%,36%{transform:none;animation-timing-function:ease-in-out}
+  37%{transform:translateX(8px) skewX(-8deg);animation-timing-function:ease-in-out}
+  38%{transform:translateX(-8px) skewX(8deg);animation-timing-function:ease-in-out}
+  39%{transform:translateX(3px) skewX(-3deg);animation-timing-function:ease-in-out}
+  40%,52%{transform:none;animation-timing-function:ease-in-out}
+  53%{transform:translateX(8px) skewX(-8deg);animation-timing-function:ease-in-out}
+  54%{transform:translateX(-8px) skewX(8deg);animation-timing-function:ease-in-out}
+  55%{transform:translateX(3px) skewX(-3deg);animation-timing-function:ease-in-out}
+  56%,68%{transform:none;animation-timing-function:ease-in-out}
+  69%{transform:translateX(8px) skewX(-8deg);animation-timing-function:ease-in-out}
+  70%{transform:translateX(-8px) skewX(8deg);animation-timing-function:ease-in-out}
+  71%{transform:translateX(3px) skewX(-3deg);animation-timing-function:ease-in-out}
+  72%,86.667%{transform:none;animation-timing-function:cubic-bezier(.6,0,.9,.4)}
+  93.333%,100%{transform:translateX(-100vw)}
+}
+@media(prefers-reduced-motion:reduce){.topinner .brand h1{animation:none}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="topinner">
     <div class="brand">
-      <h1>Guitar Practice</h1>
+      <h1>Play something. Why don’t you??</h1>
       
     </div>
   <select class="btn" aria-label="Choose song"
@@ -212,7 +240,6 @@ body::before{filter:hue-rotate(var(--hue,0deg));transition:filter .25s}
 </header>
 
 <div class="wrap">
-  <div class="statusbar"><button class="btn small ghost" id="refreshBtn">Refresh from sheet</button></div>
 
   <div id="sessionArea">
     <div class="empty" id="emptyState">
@@ -1050,7 +1077,6 @@ async function syncSheet(manual){
 }
 
 document.getElementById("shuffleBtn").addEventListener("click", startShuffle);
-document.getElementById("refreshBtn").addEventListener("click", ()=>syncSheet(true));
 document.addEventListener("change", e=>{
   const f=e.target.dataset.f; if(!f||!session) return;
   const v=e.target.value;
@@ -1085,6 +1111,6 @@ renderSession();
 setInterval(tickAll, 500);
 syncSheet(false);
 </script>
-<script src="holiday.js"></script>
+<script src="holiday.js?v=2"></script>
 </body>
 </html>
