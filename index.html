@@ -787,18 +787,34 @@ function chordFrets(c,shape){
   };
   const a=build(6),b=build(5); return a.base<=b.base?a:b;
 }
+// Chord tone names spelled from the root: root, 3rd, 5th, 7th
+function chordTones(c){
+  const L="CDEFGAB", nat=[0,2,4,5,7,9,11], start=L.indexOf(c.root.name[0]);
+  return IVS[c.q].split(",").map((iv,i)=>{
+    const l=(start+i*2)%7, pc=(c.root.pc+ +iv)%12, a=((pc-nat[l]+18)%12)-6;
+    return {pc, name:L[l]+(a>0?"♯".repeat(a):"♭".repeat(-a))};
+  });
+}
 function chordDiagram(c,v,strings){
   const used=v.fr.filter(f=>f>0), hi=Math.max(0,...used), start=hi<=4?1:Math.min(...used);
-  const rows=Math.max(4,hi-start+1), gap=22, W=30+gap*(strings-1)+14, H=26+rows*26+8;
+  const rows=Math.max(4,hi-start+1), gap=23, W=36+gap*(strings-1)+14, H=26+rows*26+8;
   let g="";
-  for(let r=0;r<=rows;r++) g+='<line x1="30" x2="'+(30+gap*(strings-1))+'" y1="'+(26+r*26)+'" y2="'+(26+r*26)+'" stroke="#8a7d6d" stroke-width="'+(r===0&&start===1?4:1)+'"/>';
+  const tones=chordTones(c);
+  const name=(s,f)=>(tones.find(t=>t.pc===(OPEN[s]+f)%12)||{name:""}).name;
+  const label=(x,y,text,color)=>'<text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" font-size="11" font-weight="700" fill="'+color+'">'+text+'</text>';
+  for(let r=0;r<=rows;r++) g+='<line x1="36" x2="'+(36+gap*(strings-1))+'" y1="'+(26+r*26)+'" y2="'+(26+r*26)+'" stroke="#8a7d6d" stroke-width="'+(r===0&&start===1?4:1)+'"/>';
   if(start>1) g+='<text x="4" y="44" font-size="12" fill="#b3a696">'+start+'fr</text>';
   for(let col=0;col<strings;col++){
-    const s=strings-1-col, x=30+col*gap, f=v.fr[s];
+    const s=strings-1-col, x=36+col*gap, f=v.fr[s];
     g+='<line x1="'+x+'" x2="'+x+'" y1="26" y2="'+(26+rows*26)+'" stroke="#6b6054"/>';
-    if(f===null||f===0){ g+='<text x="'+x+'" y="17" text-anchor="middle" font-size="13" fill="#f3ede4">'+(f===0?"○":"×")+'</text>'; continue; }
+    if(f===null){ g+='<text x="'+x+'" y="17" text-anchor="middle" font-size="13" fill="#f3ede4">×</text>'; continue; }
     const root=(OPEN[s]+f)%12===c.root.pc;
-    g+='<circle cx="'+x+'" cy="'+(26+(f-start+.5)*26)+'" r="9" fill="'+(root?"#e0a458":"#f3ede4")+'"/>';
+    if(f===0){ // open string: ringed note above the nut
+      g+='<circle cx="'+x+'" cy="13" r="10" fill="#1b1815" stroke="'+(root?"#e0a458":"#f3ede4")+'" stroke-width="1.5"/>'+label(x,13,name(s,0),root?"#e0a458":"#f3ede4");
+      continue;
+    }
+    const y=26+(f-start+.5)*26;
+    g+='<circle cx="'+x+'" cy="'+y+'" r="10.5" fill="'+(root?"#e0a458":"#f3ede4")+'"/>'+label(x,y,name(s,f),"#241a0c");
   }
   return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(c.name)+' chord diagram">'+g+'</svg>';
 }
@@ -807,7 +823,7 @@ function chordBox(){
   const groups=[...new Set(PROGS.map(x=>x[1]))].map(g=>'<optgroup label="'+g+'">'+opts(PROGS.filter(x=>x[1]===g).map(x=>[x[0],x[2]]),p[0])+'</optgroup>').join("");
   const cards=list.map((x,i)=>{
     const c=cadChord(x), v=chordFrets(c,style==="bar"?"bar":"open");
-    return '<div class="chordcard'+(cad!==null&&cad%list.length===i?" on":"")+'"><p><b>'+c.num+' · '+esc(c.name)+'</b></p>'+chordDiagram(c,v,6)+'<p>'+v.note+'</p></div>';
+    return '<div class="chordcard'+(cad!==null&&cad%list.length===i?" on":"")+'"><p><b>'+c.num+' · '+esc(c.name)+'</b></p>'+chordDiagram(c,v,6)+'<p>Notes: <b>'+chordTones(c).map(t=>t.name).join(" ")+'</b></p><p>'+v.note+'</p></div>';
   }).join("");
   return '<div class="scalebox"><div class="scalectl"><label>Progression<select data-f="prog">'+groups+'</select></label>'+sel("Chords","chordStyle",STYLES,style)
     +'<button class="btn small" data-cadplay>'+(cad===null?"Play progression":"Stop progression")+'</button></div>'
