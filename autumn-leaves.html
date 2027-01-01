@@ -12,6 +12,8 @@ button,select{font:inherit;font-size:14px;color:#f3ede4;background:#2a251f;borde
 svg{display:block;width:100%;max-width:1000px;height:auto}
 #chart{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 #chart button{padding:8px 2px}
+.cards{display:flex;flex-wrap:wrap;gap:10px}.card{width:170px;background:#1b1815;border:1px solid #3a332b;border-radius:10px;padding:8px;text-align:center}.card.on{border-color:#e0a458}
+.card p{margin:2px 0;font-size:13px}.neck{overflow-x:auto}.neck svg{min-width:560px}[hidden]{display:none!important}button[aria-pressed=true]{background:#e0a458;color:#241a0c}
 #chart button.on{background:#e0a458;color:#241a0c}
 </style></head><body><main>
 <a href="index.html">Back to practice</a>
@@ -19,14 +21,18 @@ svg{display:block;width:100%;max-width:1000px;height:auto}
 <iframe id="yt" src="https://www.youtube.com/embed/zwSfCJcyUks?enablejsapi=1&playsinline=1&loop=1&playlist=zwSfCJcyUks" title="Backing track" allow="encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;max-width:480px;aspect-ratio:16/9;border:0;border-radius:8px"></iframe>
 <p><a href="https://www.youtube.com/watch?v=zwSfCJcyUks" target="_blank" rel="noopener">Open the backing track on YouTube</a></p>
 <div class="row">
-<select id="key" aria-label="Key"><option value="0">E minor (G major)</option><option value="3">G minor</option></select>
-<select id="set" aria-label="Strings"><option value="1">D G B strings</option><option value="2">G B E strings</option><option value="0">A D G strings</option></select>
-<select id="type" aria-label="Voicing"><option value="t">Triads (1 3 5)</option><option value="s">Shells (1 3 7)</option></select>
+<select id="key" aria-label="Key"><option value="3">G minor</option><option value="0">E minor (G major)</option></select>
 </div>
 <div class="row"><button id="mark">First chord is now</button><button id="early">Chart earlier</button><button id="late">Chart later</button></div>
 <p id="sync" style="color:#b3a696">The chart follows the video.</p>
 <div id="chord"></div><p id="info"></p>
-<svg id="neck" viewBox="0 0 360 150" role="img"></svg>
+<div class="row"><button id="tabC" aria-pressed="true">Chords</button><button id="tabA" aria-pressed="false">Arpeggios</button></div>
+<section id="chords"><div class="cards" id="now"></div><h2 style="font-size:16px">All chords in the song</h2><div class="cards" id="all"></div></section>
+<section id="arps" hidden><p id="target"></p><div class="neck" id="neck"></div>
+<p>Orange is the 3rd, your target note. White ringed notes are the other chord tones, and R marks the root.</p>
+<ol><li>Play a one-octave arpeggio in eighth notes, twice per bar, through the song.</li>
+<li>Connect them: keep playing eighths, and when the chord changes, move to the closest note of the next arpeggio. Start with 4 or 8 bars.</li>
+<li>Make a short line from the current chord that lands on the next chord’s 3rd on beat 1.</li></ol></section>
 <p id="next"></p>
 <div class="row"><button id="prev">Previous</button><button id="fwd">Next chord</button><button id="play">Auto step</button>
 <label>BPM <input id="bpm" type="number" min="40" max="240" value="110" style="width:4.5em;font:inherit;padding:7px"></label></div>
@@ -35,9 +41,8 @@ svg{display:block;width:100%;max-width:1000px;height:auto}
 <script>
 const NAMES=["C","Db","D","Eb","E","F","F#","G","Ab","A","Bb","B"];
 const Q={m7:[0,3,7,10],"7":[0,4,7,10],maj7:[0,4,7,11],m7b5:[0,3,6,10],m:[0,3,7,10]};
-const A="Am7 D7 Gmaj7 Cmaj7 F#m7b5 B7 Em:8";
-const FORM=[A,A,"F#m7b5 B7 Em:8 Am7 D7 Gmaj7 Cmaj7","F#m7b5 B7 Em7:2 Eb7:2 Dm7:2 Db7:2 Cmaj7 B7 Em:8"].join(" ").split(" ");
-const SETS=[[9,2,7],[2,7,11],[7,11,4]],SN=[["A","D","G"],["D","G","B"],["G","B","E"]];
+const A="Am7 D7 Gmaj7 Cmaj7 F#m7b5 B7 Em7:8";
+const FORM=[A,A,"F#m7b5 B7 Em7:8 Am7 D7 Gmaj7 Cmaj7","F#m7b5 B7 Em7:2 A7:2 Dm7:2 G7:2 Cmaj7 B7 Em7:8"].join(" ").split(" ");
 const $=id=>document.getElementById(id);
 let i=0,timer=null,seq=[];
 function parse(tok){
@@ -46,47 +51,62 @@ function parse(tok){
   let root=NAMES.indexOf(m[1]);root=(root+Number($("key").value))%12;
   return {name:NAMES[root]+m[2],root,q:m[2],beats:Number(beats||4)};
 }
-// all close shapes on the chosen strings, then pick the one nearest the last
-function shapes(ch){
-  const iv=Q[ch.q],use=$("type").value==="t"?[0,1,2]:[0,1,3];
-  const tones=use.map(n=>({pc:(ch.root+iv[n])%12,deg:n===0?"R":n===1?(iv[1]===3?"b3":"3"):n===2?(iv[2]===6?"b5":"5"):(iv[3]===11?"7":"b7")}));
-  if($("type").value==="s"&&ch.q==="m"){tones[2]={pc:(ch.root+7)%12,deg:"5"};}
-  const open=SETS[$("set").value],out=[];
-  for(let r=0;r<3;r++){
-    const order=[0,1,2].map(k=>tones[(k+r)%3]);
-    for(const oct of [0,12]){
-      const f=order.map((t,s)=>(t.pc-open[s]+12)%12);
-      f[0]+=oct;
-      for(let s=1;s<3;s++){while(f[s]<f[0]-4)f[s]+=12;while(f[s]-12>=f[0]-4&&f[s]-12>=0)f[s]-=12;}
-      if(Math.max(...f)-Math.min(...f)<=4&&Math.max(...f)<=15)out.push({f,t:order});
-    }
-  }
-  return out;
+// Movable 7th-chord shapes, low E to high E, as frets above the root
+const E={m7:[0,null,0,0,0,null],"7":[0,null,0,1,0,null],maj7:[0,null,1,1,0,null],m7b5:[0,null,0,0,-1,null]};
+const Ash={m7:[null,0,2,0,1,null],"7":[null,0,2,0,2,null],maj7:[null,0,2,1,2,null],m7b5:[null,0,1,0,1,null]};
+const OPEN=[4,9,2,7,11,4],STR=["E","A","D","G","B","E"],DEG={0:"R",3:"b3",4:"3",6:"b5",7:"5",10:"b7",11:"7"};
+const low=()=>2+Number($("key").value); // frets 5-8 in G minor, 2-5 in E minor
+function noteName(ch,pc){
+  const L="CDEFGAB",N=[0,2,4,5,7,9,11],k=Q[ch.q].indexOf((pc-ch.root+12)%12);
+  const l=(L.indexOf(ch.name[0])+k*2)%7,a=((pc-N[l]+18)%12)-6;
+  return L[l]+(a>0?"♯".repeat(a):"♭".repeat(-a));
 }
+const pretty=n=>n.replace(/^([A-G])b/,"$1♭").replace("#","♯").replace("b5","♭5");
+function shape(ch){
+  return [[E,4],[Ash,9]].map(([set,open])=>{const r=(ch.root-open+12)%12||12;return {r,f:set[ch.q].map(v=>v===null?null:r+v)};})
+    .sort((a,b)=>Math.abs(a.r-low()-2)-Math.abs(b.r-low()-2))[0].f;
+}
+const dot=(x,y,text,fill,ink)=>`<circle cx="${x}" cy="${y}" r="10" fill="${fill}" stroke="#f3ede4"/><text x="${x}" y="${y+4}" text-anchor="middle" font-size="11" font-weight="700" fill="${ink}">${text}</text>`;
+function card(ch,label,on){
+  const f=shape(ch),used=f.filter(v=>v!==null),start=Math.max(1,Math.min(...used));
+  let g="";
+  for(let n=0;n<=4;n++)g+=`<line x1="43" x2="148" y1="${22+n*26}" y2="${22+n*26}" stroke="#8a7d6d"/>`;
+  g+=`<text x="2" y="39" font-size="11" fill="#b3a696">${start}fr</text>`;
+  f.forEach((v,k)=>{const x=43+k*21;g+=`<line x1="${x}" x2="${x}" y1="22" y2="126" stroke="#5a5044"/>`;});
+  f.forEach((v,k)=>{const x=43+k*21;
+    if(v===null){g+=`<text x="${x}" y="15" text-anchor="middle" fill="#b3a696">×</text>`;return;}
+    const pc=(OPEN[k]+v)%12,root=pc===ch.root;
+    g+=dot(x,35+(v-start)*26,noteName(ch,pc),root?"#e0a458":"#f3ede4","#241a0c");});
+  return `<div class="card${on?" on":""}"><p><b>${label}${pretty(ch.name)}</b></p><svg viewBox="0 0 160 130" role="img" aria-label="${ch.name}">${g}</svg><p>${Q[ch.q].map(iv=>noteName(ch,(ch.root+iv)%12)).join(" ")}</p></div>`;
+}
+function arpNeck(ch){
+  const lo=low(),w=130,x=n=>60+(n-lo+.5)*w;
+  let g="";
+  STR.forEach((n,k)=>{const y=190-k*32;g+=`<line x1="60" x2="${60+4*w}" y1="${y}" y2="${y}" stroke="#8a7d6d"/><text x="10" y="${y+4}" fill="#b3a696">${n}</text>`;});
+  for(let n=0;n<=4;n++)g+=`<line x1="${60+n*w}" x2="${60+n*w}" y1="30" y2="190" stroke="#3a332b" stroke-width="2"/>`;
+  for(let f=lo;f<lo+4;f++){g+=`<text x="${x(f)}" y="220" text-anchor="middle" font-size="12" fill="#8a7d6d">${f}</text>`;
+    STR.forEach((n,k)=>{const pc=(OPEN[k]+f)%12,iv=(pc-ch.root+12)%12;if(!Q[ch.q].includes(iv))return;
+      const third=iv===3||iv===4;
+      g+=dot(x(f),190-k*32,noteName(ch,pc),third?"#e0a458":"#2a251f",third?"#241a0c":"#f3ede4");
+      if(iv===0)g+=`<text x="${x(f)+16}" y="${194-k*32}" font-size="11" fill="#e0a458">R</text>`;});}
+  return `<svg viewBox="0 0 590 230" role="img" aria-label="${ch.name} arpeggio">${g}</svg>`;
+}
+const third=c=>noteName(c,(c.root+Q[c.q][1])%12);
 function build(){
-  let last=null;
-  seq=FORM.map(tok=>{
-    const ch=parse(tok);
-    const cost=s=>last?s.f.reduce((a,v,k)=>a+Math.abs(v-last[k]),0):Math.abs(s.f[1]-7)*3;
-    const best=shapes(ch).sort((a,b)=>cost(a)-cost(b))[0];
-    last=best.f;return {...ch,...best};
-  });
-  $("chart").innerHTML=seq.map((c,n)=>`<button data-n="${n}">${c.name}</button>`).join("");
+  seq=FORM.map(parse);
+  $("chart").innerHTML=seq.map((c,n)=>`<button data-n="${n}">${pretty(c.name)}</button>`).join("");
+  const uniq=[...new Map(seq.map(c=>[c.name,c])).values()];
+  $("all").innerHTML=uniq.map(c=>card(c,"")).join("");
   show();
 }
 function show(){
-  const c=seq[i],set=$("set").value;
-  $("chord").textContent=c.name;
-  $("info").textContent=`Chord ${i+1} of ${seq.length}, ${c.beats} beats. Low to high: `+c.t.map((t,k)=>`${SN[set][k]} string fret ${c.f[k]} (${t.deg})`).join(", ");
-  $("next").textContent="Up next: "+seq[(i+1)%seq.length].name;
-  const lo=Math.max(1,Math.min(...c.f.filter(v=>v>0))-1),x=n=>50+(n+.5)*58;
-  let s="";
-  for(let k=0;k<3;k++){const y=110-k*40;s+=`<line x1="50" x2="340" y1="${y}" y2="${y}" stroke="#8a7d6d"/><text x="6" y="${y+5}" fill="#b3a696">${SN[set][k]}</text>`;}
-  for(let n=0;n<=5;n++)s+=`<line x1="${50+n*58}" x2="${50+n*58}" y1="30" y2="110" stroke="#3a332b" stroke-width="${n===0&&lo===1?6:2}"/>`;
-  for(let n=0;n<5;n++)s+=`<text x="${x(n)}" y="142" text-anchor="middle" fill="#8a7d6d" font-size="12">${lo+n}</text>`;
-  c.f.forEach((v,k)=>{const y=110-k*40,cx=v===0?32:x(v-lo),root=c.t[k].deg==="R";
-    s+=`<circle cx="${cx}" cy="${y}" r="14" fill="${root?"#e0a458":"#f3ede4"}"/><text x="${cx}" y="${y+5}" text-anchor="middle" font-size="13" font-weight="700" fill="#241a0c">${c.t[k].deg}</text>`;});
-  $("neck").innerHTML=s;$("neck").setAttribute("aria-label",c.name+" shape");
+  const c=seq[i],nx=seq[(i+1)%seq.length];
+  $("chord").textContent=pretty(c.name);
+  $("info").textContent=`Chord ${i+1} of ${seq.length}, ${c.beats} beats. Notes: `+Q[c.q].map(iv=>`${noteName(c,(c.root+iv)%12)} (${pretty(DEG[iv])})`).join(", ");
+  $("next").textContent="Up next: "+pretty(nx.name);
+  $("now").innerHTML=card(c,"Now: ",true)+card(nx,"Next: ");
+  $("neck").innerHTML=arpNeck(c);
+  $("target").innerHTML=`Target now: <b>${third(c)}</b>. Aim next for <b>${third(nx)}</b>, the 3rd of ${pretty(nx.name)}.`;
   [...$("chart").children].forEach((b,n)=>b.classList.toggle("on",n===i));
 }
 const go=n=>{i=(n+seq.length)%seq.length;show();};
@@ -95,7 +115,9 @@ function run(){timer=setTimeout(()=>{go(i+1);run();},seq[i].beats*60000/(Number(
 $("play").onclick=()=>{if(timer)return stop();$("play").textContent="Stop";run();};
 $("fwd").onclick=()=>{stop();go(i+1)};$("prev").onclick=()=>{stop();go(i-1)};
 $("chart").onclick=e=>{if(e.target.dataset.n){stop();go(+e.target.dataset.n)}};
-["key","set","type"].forEach(id=>$(id).onchange=()=>{stop();build()});
+["key"].forEach(id=>$(id).onchange=()=>{stop();build()});
+function tab(a){$("arps").hidden=!a;$("chords").hidden=a;$("tabA").setAttribute("aria-pressed",a);$("tabC").setAttribute("aria-pressed",!a);}
+$("tabC").onclick=()=>tab(false);$("tabA").onclick=()=>tab(true);
 build();
 </script><script>
 let yt=null,offset=5;
@@ -114,8 +136,8 @@ setInterval(()=>{
   if(timer)stop();
   const n=chordAt(yt.getCurrentTime()),m=Math.max(0,n);
   if(m!==i)go(m);
-  if(n<0)$("next").textContent="Count-in. First chord: "+seq[0].name;
-  else $("next").textContent="Up next: "+seq[(i+1)%seq.length].name;
+  if(n<0)$("next").textContent="Count-in. First chord: "+pretty(seq[0].name);
+  else $("next").textContent="Up next: "+pretty(seq[(i+1)%seq.length].name);
 },100);
 const ready=()=>yt&&yt.getCurrentTime;
 $("mark").onclick=()=>{if(ready())setOffset(yt.getCurrentTime())};
