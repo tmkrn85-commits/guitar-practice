@@ -2,7 +2,11 @@
 <html lang="en" data-theme="vapor">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Play something">
 <title>Play something. Why don’t you??</title>
 <style>
 :root{
@@ -230,6 +234,40 @@ html .topinner .brand h1{font-size:clamp(16px,5.3vw,24px)}
   93.333%,100%{transform:translateX(-100vw)}
 }
 @media(prefers-reduced-motion:reduce){.topinner .brand h1{animation:none}}
+.mtabs,.mplay,.mkey,.turnhint{display:none}
+@media (orientation:portrait) and (max-width:600px) and (pointer:coarse){
+  .turnhint{display:block;text-align:center;font-size:13px;color:var(--amber);padding:8px}
+}
+/* Sideways phone: tabs on the left, play and tempo on the right */
+@media (orientation:landscape) and (max-height:500px){
+  header.top{position:static}
+  .topinner{max-width:none;margin:0 calc(76px + env(safe-area-inset-right)) 0 calc(86px + env(safe-area-inset-left))}
+  .topinner{padding-left:0;padding-right:0}
+  .topinner .btn{padding:5px 8px}
+  .topinner{padding-top:4px;padding-bottom:4px;flex-wrap:nowrap}
+  .topinner .brand{min-width:0;overflow:hidden}
+  .topinner .brand h1{font-size:15px;white-space:nowrap}
+  .wrap{max-width:none;padding:0 calc(76px + env(safe-area-inset-right)) 16px calc(86px + env(safe-area-inset-left))}
+  .mtabs,.mplay{display:flex;flex-direction:column;gap:4px;position:fixed;top:6px;bottom:6px;z-index:100}
+  .mtabs{left:calc(6px + env(safe-area-inset-left));width:72px}
+  .mplay{right:calc(6px + env(safe-area-inset-right));width:62px}
+  .mtabs .btn,.mplay .btn{padding:0 2px;font-size:12px}
+  .mtabs .btn,.mplay .go{flex:1}
+  .mtabs .btn[aria-current="true"]{border-color:var(--amber);color:var(--amber)}
+  .mplay .step{height:42px;flex:none;font-size:22px}
+  .mplay span{text-align:center;font-size:12px}
+  .mkey{display:block;width:100%;margin-top:6px}
+  .bar{position:static;margin-top:6px}
+  .bar:not(.open){display:none}
+  .carousel{margin:6px 0}
+  .carousel .block{min-height:0}
+  .arrow,.blockhead .dur{display:none}
+  .blockhead{padding:5px 10px}
+  .scalebox{padding:8px 10px}
+  .neck svg{min-width:0}
+  .chordrow{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity}
+  .chordcard{flex:0 0 160px;scroll-snap-align:start}
+}
 </style>
 </head>
 <body>
@@ -251,6 +289,7 @@ html .topinner .brand h1{font-size:clamp(16px,5.3vw,24px)}
 
 <div class="wrap">
 
+  <div class="turnhint">Turn your phone sideways for the practice layout.</div>
   <div id="sessionArea">
     <div class="empty" id="emptyState">
       <h2>Ready when you are</h2>
@@ -1005,6 +1044,28 @@ function renderItem(item){
     +(item.detail?'<details class="detail"><summary>Notes</summary><p>'+esc(item.detail)+'</p></details>':"")
     +'</div>';
 }
+// Sideways-phone controls (hidden by CSS everywhere else)
+let keyOpen=false;
+function cardPlay(){ return document.querySelector(".carousel [data-explay],.carousel [data-syplay],.carousel [data-rhplay],.carousel [data-cadplay],.carousel [data-play]")||document.querySelector("[data-metro]"); }
+function mobileRails(area){
+  const bar=area.querySelector(".bar"); bar.classList.toggle("open",keyOpen);
+  const on=area.querySelector(".chordcard.on"); if(on) on.parentNode.scrollLeft=on.offsetLeft-on.parentNode.firstChild.offsetLeft;
+  bar.insertAdjacentHTML("beforebegin",'<button class="btn small mkey" data-mkey aria-expanded="'+keyOpen+'">'+esc(session.scale.key+" · "+session.scale.name)+(keyOpen?" ▴":" ▾")+'</button>');
+  area.insertAdjacentHTML("beforeend",'<nav class="mtabs">'+BLOCKS.map((b,i)=>'<button class="btn" data-tab="'+i+'" aria-current="'+(i===slide())+'">'+b.label+'</button>').join("")+'</nav>'
+    +'<div class="mplay"><button class="btn primary go" data-mplay>'+(metro?"Stop":"Play")+'</button><button class="btn step" data-bpm="4" aria-label="Faster">+</button><span>'+session.bpm+' BPM</span><button class="btn step" data-bpm="-4" aria-label="Slower">−</button></div>');
+}
+// Keep the screen on while the metronome runs
+let lock=null,locking=false;
+setInterval(async()=>{
+  if(!navigator.wakeLock||locking) return;
+  if(lock&&lock.released) lock=null;
+  locking=true;
+  try{
+    if(metro&&!lock&&!document.hidden) lock=await navigator.wakeLock.request("screen");
+    else if(!metro&&lock){ await lock.release(); lock=null; }
+  }catch(e){}
+  locking=false;
+},1000);
 function renderBlock(block){
   let body=block.id==="wu"?scaleBox():block.id==="triads"?triadBox():block.id==="chords"?chordBox():block.id==="rhythm"?rhythmBox():techBox();
   if(block.id==="wu"||block.id==="triads") body+=(session.blocks[block.id]||[]).map(renderItem).join("");
@@ -1024,6 +1085,7 @@ function renderSession(){
     +'</div>'
     +'<div class="carousel">'+renderBlock(BLOCKS[slide()])+'<button class="arrow" data-slide aria-label="Next: '+BLOCKS[(slide()+1)%BLOCKS.length].label+'" title="Next: '+BLOCKS[(slide()+1)%BLOCKS.length].label+'">&#8250;</button></div>';
   area.querySelectorAll(".neck").forEach((n,i)=>n.scrollLeft=scrolls[i]||0);
+  mobileRails(area);
   tickAll();
 }
 
@@ -1200,7 +1262,12 @@ document.addEventListener("change", e=>{
 document.addEventListener("click", e=>{
   const b=e.target.closest("button"); if(!b) return;
   const d=b.dataset;
-  if("explay" in d){ if(ex===null){ stopMetro(); ex=0; startMetro(); } else stopMetro(); renderSession(); }
+  if("mplay" in d){ if(metro){ stopMetro(); renderSession(); } else{ cardPlay().click();
+    const view=document.querySelector(".carousel .chordrow,#sygrid,.carousel .neck"); if(view) view.scrollIntoView({block:"center"}); } }
+  else if("mkey" in d){ keyOpen=!keyOpen; renderSession(); }
+  else if("tab" in d){ if(metro) stopMetro(); session.slide=+d.tab; saveSession(); renderSession(); }
+  else if("bpm" in d){ const i=document.querySelector('[data-f="bpm"]'); i.value=Math.max(40,Math.min(220,session.bpm+ +d.bpm)); i.dispatchEvent(new Event("change",{bubbles:true})); }
+  else if("explay" in d){ if(ex===null){ stopMetro(); ex=0; startMetro(); } else stopMetro(); renderSession(); }
   else if("syplay" in d){ if(sy===null) startSync(); else stopMetro(); renderSession(); }
   else if("syguide" in d){ session.syGuide=!session.syGuide; saveSession(); renderSession(); }
   else if("drill" in d){ const on=rh!==null; stopMetro(); session.drill=+d.drill; saveSession(); if(on) startRhythm(); renderSession(); }
