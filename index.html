@@ -166,8 +166,7 @@ header.top{
 .chordcard.on{border-color:var(--amber);box-shadow:0 0 18px -4px var(--amber)}
 .chordcard svg{width:100%;height:auto;display:block}
 .chordcard p{margin:4px 0;font-size:13px}
-.counter{padding:2px 16px 0}
-.counter .sygrid{margin-bottom:4px}
+.sygrid{margin-bottom:4px}
 .sygrid{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 14px}
 .sybeat{flex:1;min-width:150px;display:flex;gap:4px}
 .sycell{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 0;border:2px solid var(--line);border-radius:10px;background:#1b1815;color:var(--muted)}
@@ -176,9 +175,6 @@ header.top{
 .sycell small{font-size:10px;letter-spacing:.05em}
 .sycell.hit{background:var(--amber);border-color:var(--amber);color:#241a0c}
 .sycell.hit i{opacity:1}
-.sycell.count{padding:8px 0;justify-content:center;min-height:52px}
-.sycell.count.main{color:var(--text)}
-.sycell.count.on{background:var(--amber);color:#241a0c}
 .sycell.on{border-color:#fff;box-shadow:0 0 0 3px #fff}
 .drills{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 0}
 .drills button{flex:1;min-width:150px;text-align:left;font-size:12px;color:var(--muted)}
@@ -863,7 +859,7 @@ function syncGrid(){
     const i=b*p.sub+k;
     return '<div class="sycell'+(h==="x"?" hit":"")+(cur===i?" on":"")+'"><b>'+syncLabel(i,p.sub)+'</b><i>'+(i%2?"↑":"↓")+'</i><small>'+(h==="x"?"HIT":"miss")+'</small></div>';
   }).join("")+'</div>').join("");
-  const status=sy===null?"Press start. You get a one-bar count-in.":sy<0?"Count-in: "+(Math.floor((sy+4*p.sub)/p.sub)+1):"Play: strum only on HIT.";
+  const status=sy===null?"Press start. You get a one-bar count-in.":sy<0?"Get ready.":"Play: strum only on HIT.";
   return '<p class="scalenotes">'+status+'</p><div class="sygrid">'+beats+'</div>';
 }
 function syncBox(){
@@ -885,7 +881,7 @@ function startSync(){
   const run=()=>{
     while(next<audio.currentTime+.12){
       const i=k++, at=next, pos=((i%p.hits.length)+p.hits.length)%p.hits.length;
-      if(pos%p.sub===0) click(pos===0,at);
+      if(pos%p.sub===0){ if(i<0) hat(at); else click(pos===0,at); }
       if(i>=0&&session.syGuide&&p.hits[pos]==="x") strumSound(at);
       rhTimers.push(setTimeout(()=>{ sy=i; const box=document.getElementById("sygrid"); if(box) box.innerHTML=syncGrid(); },Math.max(0,(at-audio.currentTime)*1000)));
       next+=60/session.bpm/p.sub;
@@ -894,31 +890,22 @@ function startSync(){
   };
   metro=setInterval(run,25); run();
 }
-// Shared counter: one-bar count-in, then follows the beat (or the exercise's subdivisions)
-function counterSub(){
-  if(metro&&ex===null) return 1;
-  const n=BLOCKS[slide()].id==="tech"?exIndex():null;
-  return n===null?1:n===5?4:subOf(n);
+// Closed hi-hat: a very short burst of high-passed noise
+function hat(at){
+  const len=Math.floor(audio.sampleRate*.06), buf=audio.createBuffer(1,len,audio.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+  const src=audio.createBufferSource(), f=audio.createBiquadFilter(), g=audio.createGain();
+  src.buffer=buf; f.type="highpass"; f.frequency.value=7000;
+  g.gain.setValueAtTime(.7,at); g.gain.exponentialRampToValueAtTime(.001,at+.05);
+  src.connect(f).connect(g).connect(audio.destination); src.start(at);
 }
-function counterGrid(){
-  const sub=counterSub(), names={1:[""],2:["","&"],3:["","trip","let"],4:["","e","&","a"]}[sub];
-  const gallop=sub===4&&BLOCKS[slide()].id==="tech"&&exIndex()===5;
-  const beats=[0,1,2,3].map(b=>'<div class="sybeat">'+names.map((l,k)=>{
-    const on=cin!==null?(cin===b&&k===0):(cnt!==null&&cnt%(4*sub)===b*sub+k);
-    return '<div class="sycell count'+(k===0?" main":"")+(on?" on":"")+'"><b>'+(k===0?b+1:l)+'</b>'+(gallop&&k===3?"<small>rest</small>":"")+'</div>';
-  }).join("")+'</div>').join("");
-  const status=cin!==null?"Count-in: "+(cin+1):metro?"Play":"A one-bar count-in plays before you start.";
-  return '<p class="scalenotes">'+status+'</p><div class="sygrid">'+beats+'</div>';
-}
-function drawCounter(){ const box=document.getElementById("counter"); if(box) box.innerHTML=counterGrid(); }
-// Four clicks on the audio clock, then start. lead lets schedulers begin slightly early
+// Four hi-hat ticks on the audio clock, then start. lead lets schedulers begin slightly early
 function countIn(then,lead){
   click(false,0,true);
   const gap=60/session.bpm, first=audio.currentTime+.1;
   const later=(fn,at)=>{ const id=setTimeout(fn,Math.max(0,(at-audio.currentTime)*1000)); rhTimers.push(id); return id; };
-  cin=0; cnt=null;
-  for(let i=0;i<4;i++){ click(i===0,first+i*gap); later(()=>{ cin=i; drawCounter(); },first+i*gap); }
-  metro=later(()=>{ cin=null; then(); },first+4*gap-(lead||0));
+  for(let i=0;i<4;i++) hat(first+i*gap);
+  metro=later(then,first+4*gap-(lead||0));
 }
 function techBox(){
   if(/^Rhythm\|/.test(session.tech||"")&&!isSync(session.tech.slice(7))){
@@ -1005,7 +992,7 @@ function runRhythm(){
     while(next<audio.currentTime+.12){
       const ev=t[step%t.length], at=next, k=step++;
       if(ev.i===0) click(ev.b===0,at);
-      rhTimers.push(setTimeout(()=>{ rh=k; cnt=ev.b; drawRhythm(); drawCounter(); },Math.max(0,(at-audio.currentTime)*1000)));
+      rhTimers.push(setTimeout(()=>{ rh=k; drawRhythm(); },Math.max(0,(at-audio.currentTime)*1000)));
       next+=60/session.bpm/ev.n;
     }
     if(rhTimers.length>40) rhTimers.splice(0,20);
@@ -1020,8 +1007,6 @@ function renderItem(item){
 }
 function renderBlock(block){
   let body=block.id==="wu"?scaleBox():block.id==="triads"?triadBox():block.id==="chords"?chordBox():block.id==="rhythm"?rhythmBox():techBox();
-  const own=block.id==="tech"&&/^Rhythm\|/.test(session.tech||"")&&!(metro&&sy===null);
-  if(!own) body='<div class="counter" id="counter">'+counterGrid()+'</div>'+body;
   if(block.id==="wu"||block.id==="triads") body+=(session.blocks[block.id]||[]).map(renderItem).join("");
   return '<article class="block" data-block="'+block.id+'"><div class="blockhead"><div class="blocktitle"><span class="eyebrow">'+block.label+'</span><span class="dur">10 min</span></div><button class="btn small ghost" data-reshuffle="'+block.id+'">Reshuffle</button></div>'+body+'</article>';
 }
@@ -1073,7 +1058,7 @@ function tickAll(){
   const m=document.querySelector('[data-metro]');
   if(m) m.textContent=metro?"Stop metronome":"Metronome";
 }
-let audio=null,metro=null,beat=0,playing=null,ex=null,rh=null,cad=null,sy=null,cin=null,cnt=null,rhTimers=[];
+let audio=null,metro=null,beat=0,playing=null,ex=null,rh=null,cad=null,sy=null,rhTimers=[];
 function click(accent,at,silent){
   audio=audio||new (window.AudioContext||window.webkitAudioContext)();
   audio.resume();
@@ -1094,7 +1079,7 @@ function pulse(accent){
   document.body.animate([{opacity:accent?.95:.78,scale:accent?1.16:1.08},{opacity:.55,scale:1}],
     {duration:Math.min(600,60000/session.bpm),easing:"ease-out",pseudoElement:"::before"});
 }
-function stopMetro(){ document.documentElement.style.removeProperty("--hue"); clearInterval(metro); metro=null; playing=null; ex=null; rh=null; cad=null; sy=null; cin=null; cnt=null; rhTimers.forEach(clearTimeout); rhTimers=[]; }
+function stopMetro(){ document.documentElement.style.removeProperty("--hue"); clearInterval(metro); metro=null; playing=null; ex=null; rh=null; cad=null; sy=null; rhTimers.forEach(clearTimeout); rhTimers=[]; }
 // Short plucked tone at the note's real pitch, so the gallop can be heard
 function pluck(n,at){
   const o=audio.createOscillator(),g=audio.createGain();
@@ -1112,7 +1097,7 @@ function startGallop(){
       const i=k++, n=steps[i%steps.length], at=next;
       if(i%4===0) click(i%16===0,at);
       if(!n.rest) pluck(n,at);
-      rhTimers.push(setTimeout(()=>{ ex=i; cnt=i; drawExercise(); drawCounter(); },Math.max(0,(at-audio.currentTime)*1000)));
+      rhTimers.push(setTimeout(()=>{ ex=i; drawExercise(); },Math.max(0,(at-audio.currentTime)*1000)));
       next+=15/session.bpm;
     }
     if(rhTimers.length>40) rhTimers.splice(0,20);
@@ -1131,11 +1116,11 @@ function runMetro(){
   const step=()=>{
     if(n!==null){
       if(beat%sub===0) click((beat/sub)%4===0);
-      cnt=beat; ex=beat++; drawExercise(); drawCounter(); return;
+      ex=beat++; drawExercise(); return;
     }
     if(playing!==null&&beat&&beat%4===0){ playing++; renderSession(); }
     if(cad!==null&&beat&&beat%4===0){ cad++; renderSession(); }
-    cnt=beat; click(beat%4===0); beat++; drawCounter();
+    click(beat%4===0); beat++;
   };
   metro=setInterval(step,60000/session.bpm/sub); step();
 }
