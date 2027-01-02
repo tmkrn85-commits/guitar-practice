@@ -18,8 +18,8 @@ svg{display:block;width:100%;max-width:1000px;height:auto}
 </style></head><body><main>
 <a href="index.html">Back to practice</a>
 <h1>Autumn Leaves</h1>
-<iframe id="yt" src="https://www.youtube.com/embed/zwSfCJcyUks?enablejsapi=1&playsinline=1&loop=1&playlist=zwSfCJcyUks" title="Backing track" allow="encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;max-width:480px;aspect-ratio:16/9;border:0;border-radius:8px"></iframe>
-<p><a href="https://www.youtube.com/watch?v=zwSfCJcyUks" target="_blank" rel="noopener">Open the backing track on YouTube</a></p>
+<iframe id="yt" src="https://www.youtube.com/embed/UrKUzM5Wb7g?enablejsapi=1&playsinline=1&loop=1&playlist=UrKUzM5Wb7g" title="Backing track" allow="encrypted-media; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="width:100%;max-width:480px;aspect-ratio:16/9;border:0;border-radius:8px"></iframe>
+<p><a href="https://www.youtube.com/watch?v=UrKUzM5Wb7g" target="_blank" rel="noopener">Open the backing track on YouTube</a></p>
 <div class="row">
 <select id="key" aria-label="Key"><option value="3">G minor</option><option value="0">E minor (G major)</option></select>
 </div>
@@ -121,8 +121,8 @@ $("tabC").onclick=()=>tab(false);$("tabA").onclick=()=>tab(true);
 build();
 </script><script>
 let yt=null,offset=5;
-try{offset=Number(localStorage.getItem("al_offset_v2")??5)}catch(e){}
-function setOffset(v){offset=Math.max(0,v);try{localStorage.setItem("al_offset_v2",offset)}catch(e){}
+try{offset=Number(localStorage.getItem("al_offset_v3")??5)}catch(e){}
+function setOffset(v){offset=Math.max(0,v);try{localStorage.setItem("al_offset_v3",offset)}catch(e){}
   $("sync").textContent="First chord set at "+offset.toFixed(2)+" seconds.";}
 window.onYouTubeIframeAPIReady=()=>{yt=new YT.Player("yt")};
 function chordAt(t){
